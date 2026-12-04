@@ -1,0 +1,121 @@
+package br.com.arsoftwaredevelopment.stivestickers.screenshots
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.arsoftwaredevelopment.stivestickers.data.PackRepository
+import br.com.arsoftwaredevelopment.stivestickers.ui.about.AboutScreen
+import br.com.arsoftwaredevelopment.stivestickers.ui.editor.EditorScreen
+import br.com.arsoftwaredevelopment.stivestickers.ui.home.HomeScreen
+import br.com.arsoftwaredevelopment.stivestickers.ui.pack.PackScreen
+import br.com.arsoftwaredevelopment.stivestickers.ui.theme.StiveTheme
+import br.com.arsoftwaredevelopment.stivestickers.update.UpdateChecker
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+/**
+ * Capturas das telas principais renderizadas no PC (sem emulador), para revisar o visual.
+ * Rode: gradlew testDebugUnitTest --tests "*ScreenshotTest*" -Proborazzi.test.record=true
+ * As imagens ficam em app/build/outputs/roborazzi/.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w393dp-h852dp-xxhdpi")
+class ScreenshotTest {
+
+    @get:Rule val compose = createComposeRule()
+
+    private val context get() = ApplicationProvider.getApplicationContext<android.app.Application>()
+    private val out = "build/outputs/roborazzi"
+
+    @Before fun setUp() {
+        PackRepository.init(context)
+        PackRepository.snapshot().forEach { PackRepository.deletePack(it.id) }
+        UpdateChecker.latest.value = UpdateChecker.Status.UpToDate
+    }
+
+    private fun sticker(color: Int, emoji: String): ByteArray {
+        val b = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = Color.WHITE; c.drawCircle(256f, 256f, 236f, p)
+        p.color = color; c.drawCircle(256f, 256f, 210f, p)
+        p.color = Color.BLACK; p.textSize = 190f; p.textAlign = Paint.Align.CENTER
+        c.drawText(emoji, 256f, 320f, p)
+        return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    private fun samplePacks(): String {
+        val full = PackRepository.createPack("Memes da firma", "Stive")
+        listOf(0xFFFFD23F, 0xFF2EC4A0, 0xFFFF5D5D, 0xFF5AA9FF, 0xFFB388FF).forEachIndexed { i, col ->
+            PackRepository.addSticker(full.id, sticker(col.toInt(), listOf("A", "B", "C", "D", "E")[i]), listOf("😀"))
+        }
+        PackRepository.createPack("Stive wonder", "Mike Coder")
+        PackRepository.createPack("Reações animadas", "Stive", animated = true)
+        return full.id
+    }
+
+    private fun shot(name: String, content: @Composable () -> Unit) {
+        compose.setContent { content() }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1500)
+        compose.onRoot().captureRoboImage("$out/$name.png")
+    }
+
+    @Test fun home() {
+        samplePacks()
+        shot("home") { StiveTheme(darkTheme = false) { HomeScreen(null, false, {}, {}, { _, _, _ -> }, {}, {}, {}) } }
+    }
+
+    @Test fun homeEmpty() {
+        shot("home_empty") { StiveTheme(darkTheme = false) { HomeScreen(null, false, {}, {}, { _, _, _ -> }, {}, {}, {}) } }
+    }
+
+    @Test fun homeDark() {
+        samplePacks()
+        shot("home_dark") { StiveTheme(darkTheme = true) { HomeScreen(null, false, {}, {}, { _, _, _ -> }, {}, {}, {}) } }
+    }
+
+    @Test fun packFull() {
+        val id = samplePacks()
+        shot("pack") { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}) } }
+    }
+
+    @Test fun packEmpty() {
+        samplePacks()
+        val id = PackRepository.snapshot().first { it.name == "Stive wonder" }.id
+        shot("pack_empty") { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}) } }
+    }
+
+    @Test fun editor() {
+        val id = samplePacks()
+        val img = File(context.cacheDir, "photo.png")
+        val b = Bitmap.createBitmap(900, 900, Bitmap.Config.ARGB_8888)
+        Canvas(b).apply {
+            drawColor(0xFF8FA3B5.toInt())
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.color = 0xFF6B5A4A.toInt(); drawCircle(450f, 330f, 150f, p)
+            p.color = 0xFF3D4A3A.toInt(); drawRoundRect(230f, 470f, 670f, 900f, 120f, 120f, p)
+        }
+        img.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        shot("editor") { StiveTheme(darkTheme = false) { EditorScreen(id, Uri.fromFile(img), {}, {}) } }
+    }
+
+    @Test fun about() {
+        shot("about") { StiveTheme(darkTheme = false) { AboutScreen({}) } }
+    }
+}

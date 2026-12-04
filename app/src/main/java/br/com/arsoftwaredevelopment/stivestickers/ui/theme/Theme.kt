@@ -31,15 +31,16 @@ object Brand {
     val White = Color(0xFFFFFFFF)
 }
 
+// Primária em tinta: controles monocromáticos, e a cor fica nos destaques (limão, menta, coral).
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF0B7A66),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFBDF3E2),
-    onPrimaryContainer = Color(0xFF00382D),
-    secondary = Color(0xFFC63B3B),
+    primary = Brand.Ink,
+    onPrimary = Brand.Paper,
+    primaryContainer = Color(0xFFFFE9A3),
+    onPrimaryContainer = Brand.Ink,
+    secondary = Color(0xFF0B7A66),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFFDAD6),
-    onSecondaryContainer = Color(0xFF410003),
+    secondaryContainer = Color(0xFFBDF3E2),
+    onSecondaryContainer = Color(0xFF00382D),
     tertiary = Color(0xFF7A5E00),
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFFFE9A3),
@@ -60,14 +61,14 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF55E3BD),
-    onPrimary = Color(0xFF00382D),
-    primaryContainer = Color(0xFF0B5C4C),
-    onPrimaryContainer = Color(0xFFBDF3E2),
-    secondary = Color(0xFFFF8A80),
-    onSecondary = Color(0xFF5F1414),
-    secondaryContainer = Color(0xFF7D2A2A),
-    onSecondaryContainer = Color(0xFFFFDAD6),
+    primary = Brand.Cream,
+    onPrimary = Brand.Ink,
+    primaryContainer = Color(0xFF4A3C00),
+    onPrimaryContainer = Color(0xFFFFE9A3),
+    secondary = Color(0xFF55E3BD),
+    onSecondary = Color(0xFF00382D),
+    secondaryContainer = Color(0xFF0B5C4C),
+    onSecondaryContainer = Color(0xFFBDF3E2),
     tertiary = Brand.Lemon,
     onTertiary = Color(0xFF3D2F00),
     tertiaryContainer = Color(0xFF4A3C00),

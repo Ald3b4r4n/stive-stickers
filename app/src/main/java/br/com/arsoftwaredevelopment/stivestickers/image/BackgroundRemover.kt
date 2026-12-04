@@ -105,8 +105,15 @@ object BackgroundRemover {
         onStatus: (Status) -> Unit = {},
     ): Result {
         if (!subjectUnavailable && hasPlayServices(context)) {
-            val ready = subjectReady || ensureSubjectModel(context, onStatus)
-            if (ready) runSubject(source)?.let { return it }
+            // Qualquer erro do modelo do Play Services cai no modelo embutido, nunca derruba o app.
+            val result = try {
+                val ready = subjectReady || ensureSubjectModel(context, onStatus)
+                if (ready) runSubject(source) else null
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                null
+            }
+            if (result != null) return result
             subjectUnavailable = true
             onStatus(Status.Fallback)
         }
@@ -176,6 +183,7 @@ object BackgroundRemover {
 
     /** Modelo embutido (pessoas): máscara de confiança aplicada como canal alfa suave. */
     private suspend fun runSelfie(source: Bitmap): Result = try {
+        require(!source.isRecycled)
         val m = max(source.width, source.height)
         val input = if (m <= SELFIE_MAX_SIDE) source else Bitmap.createScaledBitmap(
             source,

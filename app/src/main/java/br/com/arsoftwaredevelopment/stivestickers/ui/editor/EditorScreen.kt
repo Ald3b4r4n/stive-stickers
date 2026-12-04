@@ -1,5 +1,8 @@
 package br.com.arsoftwaredevelopment.stivestickers.ui.editor
 
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopChip
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.pop
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.popInk
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopIconBlock
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -62,6 +65,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -357,7 +361,7 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
                     stage(Modifier.weight(1f).fillMaxHeight().padding(16.dp))
                     controls(Modifier.width(380.dp).fillMaxHeight())
                 } else Column(Modifier.fillMaxSize()) {
-                    stage(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+                    stage(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
                     controls(Modifier.fillMaxWidth())
                 }
             } else {
@@ -458,7 +462,9 @@ private fun CutoutStage(
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val viewW = constraints.maxWidth.toFloat()
         val viewH = constraints.maxHeight.toFloat()
-        val scale = min(viewW / bitmap.width, viewH / bitmap.height)
+        // Reserva espaço para a moldura (contorno + sombra) ficar dentro da área
+        val inset = with(density) { 10.dp.toPx() }
+        val scale = min((viewW - 2 * inset) / bitmap.width, (viewH - 2 * inset) / bitmap.height)
         val dw = bitmap.width * scale
         val dh = bitmap.height * scale
         val left = (viewW - dw) / 2f
@@ -466,13 +472,22 @@ private fun CutoutStage(
         val lasso = remember { mutableStateListOf<Offset>() }
         var cursor by remember { mutableStateOf<Offset?>(null) }
 
+        // Moldura de figurinha (contorno + sombra chapada) um pouco maior que a imagem
+        val ink = popInk()
+        Box(
+            Modifier
+                .offset { IntOffset((left - 5.dp.toPx()).toInt(), (top - 5.dp.toPx()).toInt()) }
+                .size(with(density) { dw.toDp() + 10.dp }, with(density) { dh.toDp() + 10.dp })
+                .align(Alignment.TopStart)
+                .pop(MaterialTheme.colorScheme.surfaceContainerLowest, ink, RoundedCornerShape(8.dp), shadow = 4.dp)
+        )
         // Fundo xadrez só na área da imagem
         Box(
             Modifier
                 .offset { IntOffset(left.toInt(), top.toInt()) }
                 .size(with(density) { dw.toDp() }, with(density) { dh.toDp() })
                 .align(Alignment.TopStart)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(3.dp))
                 .stickerBackground()
         )
 
@@ -561,8 +576,9 @@ private fun CutoutControls(
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.onBackground),
     ) {
         Column(
             Modifier.navigationBarsPadding().padding(vertical = 16.dp).verticalScroll(rememberScrollState()),
@@ -626,15 +642,13 @@ private fun ModeChip(
     onMode: (CutMode) -> Unit,
     highlight: Boolean = false,
 ) {
-    FilterChip(
+    PopChip(
         selected = m == current,
         onClick = { onMode(m) },
         label = { Text(stringResource(label)) },
-        leadingIcon = { Icon(icon, null, Modifier.size(18.dp), tint = if (highlight) Brand.Coral else LocalContentColorFallback()) },
-        shape = RoundedCornerShape(14.dp),
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        ),
+        leadingIcon = {
+            Icon(icon, null, Modifier.size(18.dp), tint = if (highlight && m != current) Brand.Coral else LocalContentColor.current)
+        },
     )
 }
 
@@ -719,8 +733,9 @@ private fun EditControls(
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.onBackground),
     ) {
         Column(Modifier.navigationBarsPadding()) {
             Column(
@@ -750,7 +765,7 @@ private fun EditControls(
                 // Texto
                 SectionTitle(stringResource(R.string.move_text))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(
+                    PopChip(
                         selected = spec.text.isNotBlank(),
                         onClick = onEditText,
                         label = { Text(stringResource(if (spec.text.isBlank()) R.string.add_text else R.string.edit_text)) },

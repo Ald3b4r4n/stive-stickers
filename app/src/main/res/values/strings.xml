@@ -195,4 +195,9 @@
     <string name="update_verified">Arquivo conferido (SHA-256 e assinatura)</string>
     <string name="home_update_banner">Nova versão %1$s disponível</string>
     <string name="home_update_action">Atualizar</string>
+    <string name="home_search_gifs_hint">Tenor e GIPHY</string>
+    <string name="home_sound_sticker_hint">Vídeo com áudio</string>
+    <string name="pack_empty_tip_title">Comece por aqui</string>
+    <string name="pack_empty_tip_text">Recorte uma foto ou GIF. O WhatsApp pede pelo menos 3 figurinhas.</string>
+    <string name="pack_empty_hint">Pacote vazio</string>
 </resources>

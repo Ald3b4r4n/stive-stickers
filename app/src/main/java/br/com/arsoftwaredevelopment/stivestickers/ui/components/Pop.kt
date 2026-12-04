@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
@@ -52,7 +51,7 @@ fun Modifier.pop(
     fill: Color,
     ink: Color,
     shape: Shape = RoundedCornerShape(18.dp),
-    shadow: Dp = 4.dp,
+    shadow: Dp = 3.dp,
     stroke: Dp = 2.dp,
 ): Modifier = this
     .drawBehind {
@@ -81,24 +80,25 @@ fun PopButton(
     val ink = popInk()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val shadow by animateDpAsState(if (pressed || !enabled) 0.dp else 4.dp, tween(90), label = "shadow")
+    val shadow by animateDpAsState(if (pressed || !enabled) 0.dp else 3.dp, tween(90), label = "shadow")
+    val fill = if (enabled) container else MaterialTheme.colorScheme.surfaceVariant
+    val fg = if (enabled) content else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
     Row(
         modifier = modifier
-            .padding(end = 4.dp, bottom = 4.dp)
-            .offset(x = 4.dp - shadow, y = 4.dp - shadow)
+            .padding(end = 3.dp, bottom = 3.dp)
+            .offset(x = 3.dp - shadow, y = 3.dp - shadow)
             .height(52.dp)
-            .alpha(if (enabled) 1f else 0.5f)
-            .pop(container, ink, RoundedCornerShape(16.dp), shadow)
+            .pop(fill, if (enabled) ink else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp), shadow)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = content, modifier = Modifier.size(22.dp))
+            Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(10.dp))
         }
-        Text(text, color = content, style = textStyle, maxLines = 1)
+        Text(text, color = fg, style = textStyle, maxLines = 1)
     }
 }
 
@@ -145,5 +145,62 @@ fun PopIconBlock(icon: ImageVector, modifier: Modifier = Modifier, fill: Color =
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = Brand.Ink, modifier = Modifier.size(size * 0.46f))
+    }
+}
+
+/** Chip no estilo do app: contorno fino, limão quando selecionado. */
+@Composable
+fun PopChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
+) {
+    val ink = popInk()
+    androidx.compose.material3.FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        modifier = modifier,
+        enabled = enabled,
+        leadingIcon = leadingIcon,
+        shape = RoundedCornerShape(12.dp),
+        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            labelColor = MaterialTheme.colorScheme.onSurface,
+            iconColor = MaterialTheme.colorScheme.onSurface,
+            selectedContainerColor = Brand.Lemon,
+            selectedLabelColor = Brand.Ink,
+            selectedLeadingIconColor = Brand.Ink,
+        ),
+        border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
+            enabled = enabled, selected = selected,
+            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            selectedBorderColor = ink,
+            borderWidth = 1.5.dp, selectedBorderWidth = 2.dp,
+        ),
+    )
+}
+
+/** Cabeçalho de seção com contador opcional. */
+@Composable
+fun SectionHeader(title: String, count: Int? = null, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
+        if (count != null) {
+            Spacer(Modifier.size(8.dp))
+            Text(
+                count.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                color = Brand.Ink,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Brand.Lemon)
+                    .border(1.5.dp, popInk(), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 1.dp),
+            )
+        }
     }
 }

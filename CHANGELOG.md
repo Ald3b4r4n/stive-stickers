@@ -3,6 +3,15 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.2.1] - 2026-12-04
+
+### Corrigido
+- **Remover fundo (IA) fechava o app.** A otimização do build de release (R8) apagava os construtores das peças do ML Kit que o Android cria por reflexão, e o recorte quebrava com `NullPointerException`. Era a mesma causa do "Baixando o modelo de IA…" infinito das versões anteriores. As regras de build agora preservam essas classes, e qualquer falha no modelo do Google passa direto para o recorte offline em vez de derrubar o app.
+
+### Alterado
+- Visual refinado: atalhos da tela inicial mais compactos, dica de como começar num pacote vazio e moldura com sombra em volta da foto no editor.
+- Capturas de tela das telas principais geradas no PC (Robolectric + Roborazzi) para revisar o visual sem emulador.
+
 ## [1.2.0] - 2026-12-04
 
 ### Adicionado

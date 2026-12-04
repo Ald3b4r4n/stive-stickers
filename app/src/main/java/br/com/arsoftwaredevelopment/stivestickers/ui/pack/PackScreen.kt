@@ -1,5 +1,6 @@
 package br.com.arsoftwaredevelopment.stivestickers.ui.pack
 
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopChip
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -204,6 +205,9 @@ fun PackScreen(
                         onClick = { if (pack.animated) chooseAnimatedSource = true else onNewSticker() },
                     )
                 }
+                if (pack.stickers.isEmpty()) {
+                    item(span = { GridItemSpan(maxOf(1, maxLineSpan - 1)) }) { EmptyPackTip() }
+                }
                 items(pack.stickers, key = { it.fileName }) { s ->
                     Surface(
                         onClick = { selected = s },
@@ -314,7 +318,11 @@ private fun PackHeader(pack: StickerPack, added: Boolean, onAddToWhatsApp: () ->
                         .pop(Brand.Lemon, popInk(), RoundedCornerShape(18.dp), shadow = 3.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    StickerImage(pack.trayFileName?.let { PackRepository.stickerFile(pack.id, it) }, Modifier.fillMaxSize())
+                    if (pack.trayFileName != null) {
+                        StickerImage(PackRepository.stickerFile(pack.id, pack.trayFileName), Modifier.fillMaxSize())
+                    } else {
+                        Icon(Icons.Rounded.Image, null, tint = Brand.Ink, modifier = Modifier.size(30.dp))
+                    }
                 }
                 Spacer(Modifier.size(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -324,7 +332,7 @@ private fun PackHeader(pack: StickerPack, added: Boolean, onAddToWhatsApp: () ->
                         "${pack.stickers.size}/${StickerLimits.MAX_STICKERS} · " +
                             pluralStringResource(R.plurals.stickers_count, pack.stickers.size, pack.stickers.size),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.secondary,
                     )
                 }
             }
@@ -341,15 +349,17 @@ private fun PackHeader(pack: StickerPack, added: Boolean, onAddToWhatsApp: () ->
                 )
                 when {
                     !pack.canSendToWhatsApp -> {
-                        LinearProgressIndicator(
-                            progress = { pack.stickers.size / StickerLimits.MIN_STICKERS.toFloat() },
-                            modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50))
-                                .border(1.5.dp, popInk(), RoundedCornerShape(50)),
-                            color = Brand.Mint,
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            gapSize = 0.dp,
-                            drawStopIndicator = {},
-                        )
+                        // Uma "casinha" por figurinha mínima (3), preenchida conforme o pacote cresce.
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            repeat(StickerLimits.MIN_STICKERS) { i ->
+                                val filled = i < pack.stickers.size
+                                Box(
+                                    Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(50))
+                                        .background(if (filled) Brand.Mint else MaterialTheme.colorScheme.surfaceContainer)
+                                        .border(1.5.dp, if (filled) popInk() else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50)),
+                                )
+                            }
+                        }
                         Text(
                             stringResource(R.string.pack_need_min, pack.stickers.size),
                             style = MaterialTheme.typography.bodySmall,
@@ -444,7 +454,7 @@ private fun StickerSheet(pack: StickerPack, sticker: Sticker, onDismiss: () -> U
                     Text(stringResource(R.string.set_as_tray), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            FilterChip(
+            PopChip(
                 selected = false,
                 onClick = { confirmDelete = true },
                 label = { Text(stringResource(R.string.delete)) },
@@ -479,5 +489,30 @@ private fun shareSticker(context: Context, pack: StickerPack, sticker: Sticker) 
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, context.getString(R.string.share)))
+    }
+}
+
+/** Dica ao lado do botão de adicionar quando o pacote ainda não tem figurinhas. */
+@Composable
+private fun EmptyPackTip() {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(2f)
+            .clip(RoundedCornerShape(18.dp))
+            .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            "← " + stringResource(R.string.pack_empty_tip_title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black),
+        )
+        Spacer(Modifier.size(4.dp))
+        Text(
+            stringResource(R.string.pack_empty_tip_text),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

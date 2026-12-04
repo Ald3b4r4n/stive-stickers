@@ -1,5 +1,6 @@
 package br.com.arsoftwaredevelopment.stivestickers.ui.components
 
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopChip
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -149,11 +150,11 @@ fun PackInfoDialog(
                 if (animatedOption != null) {
                     Text(stringResource(R.string.pack_type), style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.material3.FilterChip(
+                        PopChip(
                             selected = !animated, onClick = { animated = false },
                             label = { Text(stringResource(R.string.pack_type_static)) },
                         )
-                        androidx.compose.material3.FilterChip(
+                        PopChip(
                             selected = animated, onClick = { animated = true },
                             label = { Text(stringResource(R.string.pack_type_animated)) },
                         )

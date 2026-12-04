@@ -1,5 +1,6 @@
 package br.com.arsoftwaredevelopment.stivestickers.ui.editor
 
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopChip
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopIconBlock
 import android.Manifest
 import android.content.pm.PackageManager
@@ -339,7 +340,11 @@ fun AnimatedEditorScreen(
                     )
                 }
                 val controls: @Composable (Modifier) -> Unit = { mod ->
-                    Surface(modifier = mod, color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+                    Surface(
+                        modifier = mod, color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                        border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.onBackground),
+                    ) {
                         Column(Modifier.navigationBarsPadding()) {
                             Column(
                                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(20.dp),
@@ -371,10 +376,10 @@ fun AnimatedEditorScreen(
                                 // Enquadramento
                                 SectionTitle(stringResource(R.string.anim_framing))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(selected = fill, onClick = {
+                                    PopChip(selected = fill, onClick = {
                                         fill = true; previewRaw?.let { spec = spec.copy(scale = coverScale(it), offsetX = 0f, offsetY = 0f) }
                                     }, label = { Text(stringResource(R.string.anim_fill)) })
-                                    FilterChip(selected = !fill, onClick = {
+                                    PopChip(selected = !fill, onClick = {
                                         fill = false; spec = spec.copy(scale = 1f, offsetX = 0f, offsetY = 0f)
                                     }, label = { Text(stringResource(R.string.anim_fit)) })
                                 }
@@ -402,7 +407,7 @@ fun AnimatedEditorScreen(
                                     SectionTitle(stringResource(R.string.anim_fps))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         listOf(6, 10, 15).forEach { v ->
-                                            FilterChip(selected = fps == v, onClick = { fps = v }, label = { Text("$v fps") })
+                                            PopChip(selected = fps == v, onClick = { fps = v }, label = { Text("$v fps") })
                                         }
                                     }
                                     // Remoção de fundo
@@ -428,7 +433,7 @@ fun AnimatedEditorScreen(
                                     // Texto
                                     SectionTitle(stringResource(R.string.move_text))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        FilterChip(
+                                        PopChip(
                                             selected = spec.text.isNotBlank(), onClick = { showTextDialog = true },
                                             label = { Text(stringResource(if (spec.text.isBlank()) R.string.add_text else R.string.edit_text)) },
                                             leadingIcon = { Icon(Icons.Rounded.TextFields, null, Modifier.size(18.dp)) },

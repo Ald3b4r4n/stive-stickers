@@ -82,6 +82,23 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty("robolectric.graphicsMode", "NATIVE")
+                // Capturas de tela: -Proborazzi.test.record=true grava os PNG em app/build/outputs/roborazzi.
+                it.systemProperty("roborazzi.test.record", (findProperty("roborazzi.test.record") as String?) ?: "false")
+                // O Robolectric não lida com espaços no caminho do repositório Maven local
+                // (ex.: "C:/Users/Nome Sobrenome" ou "D:/Projetos/Stive Stickers"): usa uma pasta sem espaços.
+                it.systemProperty(
+                    "maven.repo.local",
+                    (findProperty("robolectricRepo") as String?) ?: "${File(rootDir.absolutePath).toPath().root}tmp/robolectric-m2",
+                )
+            }
+        }
+    }
+
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         // Bibliotecas nativas compactadas no APK: download bem menor (são extraídas na instalação).
@@ -121,4 +138,13 @@ dependencies {
     implementation(libs.glide.gifdecoder)
 
     testImplementation(libs.junit)
+    // Capturas de tela das telas Compose no PC (Robolectric + Roborazzi), sem emulador.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

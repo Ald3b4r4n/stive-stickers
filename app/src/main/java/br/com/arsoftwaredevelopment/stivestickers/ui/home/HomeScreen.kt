@@ -1,5 +1,9 @@
 package br.com.arsoftwaredevelopment.stivestickers.ui.home
 
+import androidx.compose.foundation.layout.fillMaxHeight
+
+import androidx.compose.foundation.layout.IntrinsicSize
+
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -73,6 +77,7 @@ import br.com.arsoftwaredevelopment.stivestickers.data.StickerPack
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.DecoSticker
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopButton
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopIconBlock
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.SectionHeader
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.Wordmark
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.pop
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.popInk
@@ -144,20 +149,19 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    HeroCard(
-                        onNewPack = { createForShared = false; showCreate = true },
-                        onSearchGifs = onSearchGifs,
-                        onSoundSticker = onSoundSticker,
-                    )
+                    HeroCard(onNewPack = { createForShared = false; showCreate = true })
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    QuickActions(onSearchGifs = onSearchGifs, onSoundSticker = onSoundSticker)
                 }
                 (updateStatus as? UpdateChecker.Status.Available)?.let { av ->
                     item(span = { GridItemSpan(maxLineSpan) }) { UpdateBanner(av.release.version, onAbout) }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
+                    SectionHeader(
                         stringResource(R.string.home_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(top = 10.dp, start = 4.dp),
+                        count = packs.size.takeIf { it > 0 },
+                        modifier = Modifier.padding(top = 8.dp, start = 2.dp),
                     )
                 }
                 if (packs.isEmpty()) {
@@ -237,62 +241,88 @@ fun HomeScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HeroCard(onNewPack: () -> Unit, onSearchGifs: () -> Unit, onSoundSticker: () -> Unit) {
-    val ink = popInk()
+private fun HeroCard(onNewPack: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(end = 4.dp, bottom = 4.dp)
-            .pop(Brand.Lemon, ink, RoundedCornerShape(24.dp), shadow = 5.dp)
+            .padding(end = 3.dp, bottom = 3.dp)
+            .pop(Brand.Lemon, popInk(), RoundedCornerShape(24.dp))
     ) {
-        // Figurinhas decorativas no canto
-        Box(Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 14.dp)) {
-            DecoSticker("😎", rotation = 10f, modifier = Modifier.padding(start = 30.dp))
-            DecoSticker("🔥", rotation = -12f, size = 38.dp, modifier = Modifier.padding(top = 40.dp))
+        // Colagem de figurinhas no canto
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 16.dp).size(width = 92.dp, height = 96.dp)) {
+            DecoSticker("😂", rotation = -10f, size = 44.dp, modifier = Modifier.align(Alignment.TopStart).padding(top = 4.dp))
+            DecoSticker("🔥", rotation = 12f, size = 40.dp, modifier = Modifier.align(Alignment.TopEnd))
+            DecoSticker("😎", rotation = 4f, size = 48.dp, modifier = Modifier.align(Alignment.BottomCenter))
         }
-        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                "WHATSAPP STICKERS",
-                color = Brand.Ink,
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Brand.White)
-                    .border(1.5.dp, Brand.Ink, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            )
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.home_hero_title),
                 color = Brand.Ink,
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(end = 72.dp),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(end = 104.dp),
             )
             Text(
                 stringResource(R.string.home_hero_subtitle),
-                color = Brand.Ink.copy(alpha = 0.8f),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.widthIn(max = 520.dp),
+                color = Brand.Ink.copy(alpha = 0.78f),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(end = 96.dp).widthIn(max = 480.dp),
             )
-            Spacer(Modifier.height(4.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                PopButton(
-                    stringResource(R.string.new_pack), Icons.Rounded.Add, onNewPack,
-                    container = Brand.Ink, content = Brand.Lemon,
-                )
-                PopButton(
-                    stringResource(R.string.home_search_gifs), Icons.Rounded.Gif, onSearchGifs,
-                    container = Brand.White, content = Brand.Ink,
-                )
-                PopButton(
-                    stringResource(R.string.home_sound_sticker), Icons.Rounded.GraphicEq, onSoundSticker,
-                    container = Brand.Mint, content = Brand.Ink,
-                )
-            }
+            Spacer(Modifier.height(6.dp))
+            PopButton(
+                stringResource(R.string.new_pack), Icons.Rounded.Add, onNewPack,
+                container = Brand.Ink, content = Brand.Lemon,
+                modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickActions(onSearchGifs: () -> Unit, onSoundSticker: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        QuickAction(
+            Icons.Rounded.Gif, Brand.Sky,
+            stringResource(R.string.home_search_gifs), stringResource(R.string.home_search_gifs_hint),
+            onSearchGifs, Modifier.weight(1f).fillMaxHeight(),
+        )
+        QuickAction(
+            Icons.Rounded.GraphicEq, Brand.Mint,
+            stringResource(R.string.home_sound_sticker), stringResource(R.string.home_sound_sticker_hint),
+            onSoundSticker, Modifier.weight(1f).fillMaxHeight(),
+        )
+    }
+}
+
+@Composable
+private fun QuickAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .padding(end = 3.dp, bottom = 3.dp)
+            .pop(MaterialTheme.colorScheme.surfaceContainerLowest, popInk(), RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(color)
+                .border(2.dp, popInk(), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = Brand.Ink, modifier = Modifier.size(24.dp)) }
+        Spacer(Modifier.size(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                subtitle, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -341,65 +371,85 @@ private fun EmptyState() {
 
 @Composable
 private fun PackCard(pack: StickerPack, onClick: () -> Unit) {
-    Box(
+    Column(
         Modifier
-            .padding(end = 4.dp, bottom = 4.dp)
+            .padding(end = 3.dp, bottom = 3.dp)
             .pop(MaterialTheme.colorScheme.surfaceContainerLowest, popInk(), RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(10.dp),
     ) {
-        Column(Modifier.padding(10.dp)) {
-            // Prévia 2x2
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .stickerBackground()
-                    .padding(4.dp),
-            ) {
-                val preview = pack.stickers.take(4)
-                for (row in 0 until 2) {
-                    Row(Modifier.weight(1f)) {
-                        for (col in 0 until 2) {
-                            val s = preview.getOrNull(row * 2 + col)
-                            StickerImage(
-                                s?.let { PackRepository.stickerFile(pack.id, it.fileName) },
-                                Modifier.weight(1f).fillMaxSize(),
-                            )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer),
+        ) {
+            if (pack.stickers.isEmpty()) {
+                // Pacote vazio: convite em vez de um xadrez vazio.
+                Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape).background(Brand.Lemon)
+                            .border(2.dp, popInk(), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Rounded.Add, null, tint = Brand.Ink) }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.pack_empty_hint),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                // Prévia 2x2
+                Column(Modifier.fillMaxSize().padding(4.dp)) {
+                    val preview = pack.stickers.take(4)
+                    for (row in 0 until 2) {
+                        Row(Modifier.weight(1f)) {
+                            for (col in 0 until 2) {
+                                val st = preview.getOrNull(row * 2 + col)
+                                StickerImage(
+                                    st?.let { PackRepository.stickerFile(pack.id, it.fileName) },
+                                    Modifier.weight(1f).fillMaxSize(),
+                                )
+                            }
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                pack.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (pack.animated) {
                 Text(
-                    pluralStringResource(R.plurals.stickers_count, pack.stickers.size, pack.stickers.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
+                    "GIF",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Brand.Ink,
+                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+                        .clip(RoundedCornerShape(6.dp)).background(Brand.Sky)
+                        .border(1.5.dp, Brand.Ink, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 1.dp),
                 )
-                if (pack.animated) {
-                    Icon(
-                        Icons.Rounded.Movie, stringResource(R.string.pack_type_animated),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp).padding(end = 2.dp),
-                    )
-                    Spacer(Modifier.size(4.dp))
-                }
-                if (pack.canSendToWhatsApp) {
-                    Icon(
-                        Icons.Rounded.CheckCircle, null,
-                        tint = Brand.Mint,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            pack.name,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp),
+        )
+        Row(Modifier.padding(horizontal = 2.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                pluralStringResource(R.plurals.stickers_count, pack.stickers.size, pack.stickers.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            if (pack.canSendToWhatsApp) {
+                Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFF0B7A66), modifier = Modifier.size(16.dp))
             }
         }
     }

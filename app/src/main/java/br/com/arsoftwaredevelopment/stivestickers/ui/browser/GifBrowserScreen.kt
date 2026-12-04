@@ -1,5 +1,6 @@
 package br.com.arsoftwaredevelopment.stivestickers.ui.browser
 
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopChip
 import androidx.compose.foundation.border
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.popInk
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.pop
@@ -445,7 +446,7 @@ private fun BrowserHome(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ENGINES.forEachIndexed { i, e ->
-                    FilterChip(selected = engine == i, onClick = { onEngine(i) }, label = { Text(e.name) })
+                    PopChip(selected = engine == i, onClick = { onEngine(i) }, label = { Text(e.name) })
                 }
             }
             Text(stringResource(R.string.browser_trending), style = MaterialTheme.typography.titleSmall)
