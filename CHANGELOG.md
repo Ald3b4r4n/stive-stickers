@@ -3,6 +3,21 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.1.0] - 2026-12-04
+
+### Adicionado
+- **Figurinhas animadas** a partir de vídeo, GIF ou WebP animado: escolha o trecho (até 10 s), o enquadramento (preencher ou caber inteiro) e os quadros por segundo (6, 10 ou 15).
+- Remoção de fundo com IA em cada quadro da animação, com borda estilo figurinha, texto e emojis.
+- Compactação automática para caber no limite do WhatsApp (500 KB): reduz a qualidade e, se preciso, a quantidade de quadros.
+- **Pacotes animados**: ao criar um pacote, escolha entre estático e animado (o WhatsApp não mistura os dois tipos).
+- **Navegador interno de GIFs**: pesquise no Tenor, GIPHY ou Google Imagens, toque em "Capturar GIFs" ou segure sobre uma imagem e transforme o GIF em figurinha.
+- **Figurinha com som**: corta o vídeo em até 10 s, deixa quadrado (512×512) com o áudio e salva na galeria (Filmes › Stive Stickers), pronto para o criador de figurinhas do próprio WhatsApp.
+- Receber vídeos e GIFs pelo menu "Compartilhar" do Android.
+
+### Alterado
+- Prévia animada das figurinhas na tela do pacote (Android 9 ou superior).
+- Texto de privacidade atualizado para incluir vídeos e o navegador de GIFs.
+
 ## [1.0.0] - 2026-12-04
 
 ### Adicionado

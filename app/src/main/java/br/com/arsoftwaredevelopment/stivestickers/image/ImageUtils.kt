@@ -171,6 +171,11 @@ object ImageUtils {
         return bos.toByteArray()
     }
 
+    /** Lê uma figurinha salva (WebP estático ou o 1º quadro de um WebP animado). */
+    fun decodeStickerFile(file: java.io.File): Bitmap? =
+        BitmapFactory.decodeFile(file.absolutePath)
+            ?: runCatching { br.com.arsoftwaredevelopment.stivestickers.animated.WebpAnimDecoder.parse(file.readBytes())?.firstFrame() }.getOrNull()
+
     fun contrastColor(color: Int): Int {
         val lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255
         return if (lum > 0.6) Color.BLACK else Color.WHITE

@@ -4,8 +4,8 @@
 
 # Stive Stickers
 
-**Crie figurinhas para o WhatsApp com recorte por IA, texto e borda — sem anúncios.**
-**Make WhatsApp stickers with AI cutout, text and outlines — no ads.**
+**Crie figurinhas para o WhatsApp — paradas, animadas e a partir de GIFs — com recorte por IA, texto e borda. Sem anúncios.**
+**Make WhatsApp stickers — still, animated and from GIFs — with AI cutout, text and outlines. No ads.**
 
 [![Release](https://img.shields.io/github/v/release/Ald3b4r4n/stive-stickers?style=for-the-badge&color=7C3AED)](https://github.com/Ald3b4r4n/stive-stickers/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Ald3b4r4n/stive-stickers/total?style=for-the-badge&color=DB2777)](https://github.com/Ald3b4r4n/stive-stickers/releases)
@@ -35,9 +35,12 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 - 🔤 **Texto**: 8 cores, tamanho ajustável e contorno automático para ficar legível em qualquer fundo.
 - ⚪ **Borda estilo figurinha**: branca ou colorida, com espessura ajustável.
 - 😀 **Emojis por figurinha**, usados pela busca de figurinhas do WhatsApp.
-- 📦 **Pacotes** de 3 a 30 figurinhas, com ícone gerado automaticamente (dá para escolher outro).
+- 🎞️ **Figurinhas animadas** a partir de vídeo, GIF ou WebP animado: trecho de até 10 s, enquadramento, 6/10/15 quadros por segundo e remoção de fundo com IA em cada quadro. O arquivo é compactado automaticamente para o limite de 500 KB do WhatsApp.
+- 🔎 **Navegador interno de GIFs**: pesquise no Tenor, GIPHY ou Google Imagens e transforme o GIF em figurinha com um toque.
+- 🔊 **Figurinha com som**: prepara o vídeo (até 10 s, quadrado 512×512, com áudio) para o criador de figurinhas do próprio WhatsApp. Veja a [observação abaixo](#figurinhas-com-som).
+- 📦 **Pacotes** estáticos ou animados, de 3 a 30 figurinhas, com ícone gerado automaticamente (dá para escolher outro).
 - ✅ **Envio para WhatsApp e WhatsApp Business**, com aviso quando o pacote já foi adicionado.
-- 📤 **Compartilhar** figurinhas soltas e **receber imagens** pelo menu "Compartilhar" de outros apps.
+- 📤 **Compartilhar** figurinhas soltas e **receber imagens, vídeos e GIFs** pelo menu "Compartilhar" de outros apps.
 - 🔄 **Verificação de atualizações** pelo GitHub Releases, com histórico de novidades no app.
 - 🌗 **Tema claro e escuro** e **layout responsivo** para celulares, dobráveis e tablets.
 - 🌍 Interface em **Português (Brasil)** e **Inglês**.
@@ -58,6 +61,14 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 4. **Passo 2 – Edição:** ajuste a posição, adicione texto, borda e emojis e toque em **Salvar figurinha**.
 5. Com 3 figurinhas ou mais, toque em **Adicionar ao WhatsApp**.
 
+**Figurinhas animadas:** crie um pacote do tipo **Animado**, toque em **Nova figurinha** e escolha *Vídeo ou GIF da galeria* ou *Buscar GIF na internet*. Ajuste o trecho, o enquadramento e o fundo e toque em **Gerar figurinha**.
+
+**GIFs da internet:** na tela inicial, toque em **Buscar GIFs**, pesquise, toque em **Capturar GIFs** (ou segure sobre a imagem) e escolha o pacote animado.
+
+#### Figurinhas com som
+
+O WhatsApp só permite criar figurinhas com som **dentro do próprio WhatsApp**: o formato de importação de pacotes por apps externos não tem campo de áudio. Por isso, a opção **Figurinha com som** do Stive corta o vídeo (até 10 s), deixa quadrado 512×512 com o áudio e salva em *Galeria › Filmes › Stive Stickers*. Depois é só abrir uma conversa no WhatsApp, tocar em **Figurinhas › Criar** e escolher o vídeo.
+
 ### Tecnologias
 
 | Camada | Tecnologia |
@@ -66,6 +77,9 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 | UI | Jetpack Compose + Material 3 (tema próprio, claro/escuro) |
 | IA | Google ML Kit Subject Segmentation (no aparelho) |
 | Imagem | Android Canvas, WebP (≤ 100 KB, 512×512) e PNG para o ícone (96×96) |
+| Animação | Muxer de WebP animado em Kotlin puro (VP8X/ANIM/ANMF), decodificador de GIF (`gifdecoder`), `MediaMetadataRetriever` |
+| Vídeo | AndroidX Media3 Transformer (corte, recorte quadrado, H.264/AAC) |
+| Navegador | `WebView` com captura de GIFs por JavaScript e download direto |
 | Integração | `ContentProvider` com o contrato de figurinhas do WhatsApp |
 | Build | Gradle 9.8 (wrapper), Android Gradle Plugin 9.2, R8 (minify + shrink) |
 
@@ -77,9 +91,11 @@ app/src/main/java/br/com/arsoftwaredevelopment/stivestickers/
 ├── StiveApp.kt              # inicialização
 ├── data/                    # modelos e repositório (JSON + arquivos locais)
 ├── image/                   # IA, recorte, borda, renderização e codificação WebP
+├── animated/                # WebP animado, leitura de vídeo/GIF e exportação com som
+├── web/                     # download de mídia do navegador de GIFs
 ├── whatsapp/                # ContentProvider e integração com o WhatsApp
 ├── update/                  # verificação de versões no GitHub Releases
-└── ui/                      # telas Compose: home, pack, editor, about, theme
+└── ui/                      # telas Compose: home, pack, editor, browser, about, theme
 ```
 
 ### Build pelo terminal (sem Android Studio)
@@ -121,12 +137,14 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 ### Privacidade / Privacy
 
 - Sem anúncios, sem analytics e sem contas.
-- As fotos são processadas **no aparelho** e não são enviadas para servidores.
-- A única conexão feita pelo app é a consulta pública ao GitHub, quando você toca em *Verificar atualizações*.
+- As fotos e os vídeos são processados **no aparelho** e não são enviados para servidores.
+- O app só se conecta à internet para a consulta pública ao GitHub (*Verificar atualizações*) e, no **navegador de GIFs**, aos sites que você mesmo abrir. Os GIFs escolhidos são baixados só para o aparelho.
+- Photos and videos are processed **on the device** and never uploaded. The app only goes online to check GitHub for updates and, in the **GIF browser**, to the sites you open yourself.
 
 ### Roadmap
 
-- [ ] Figurinhas animadas (GIF/vídeo → WebP animado)
+- [x] Figurinhas animadas (GIF/vídeo → WebP animado) — v1.1
+- [x] Navegador interno de GIFs — v1.1
 - [ ] Fundos e adesivos decorativos
 - [ ] Mais fontes para o texto
 - [ ] Exportar e importar pacotes
@@ -163,9 +181,12 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 - 🔤 **Text**: 8 colors, adjustable size and an automatic outline for readability on any background.
 - ⚪ **Classic sticker outline**: white or colored, with adjustable width.
 - 😀 **Per-sticker emojis**, used by WhatsApp sticker search.
-- 📦 **Packs** of 3 to 30 stickers, with an auto-generated tray icon (you can pick another one).
+- 🎞️ **Animated stickers** from a video, GIF or animated WebP: up to 10 s clip, framing, 6/10/15 fps and per-frame AI background removal. The file is compressed automatically to WhatsApp's 500 KB limit.
+- 🔎 **Built-in GIF browser**: search Tenor, GIPHY or Google Images and turn a GIF into a sticker with one tap.
+- 🔊 **Sticker with sound**: prepares a video (up to 10 s, square 512×512, with audio) for WhatsApp's own sticker maker. See the [note below](#stickers-with-sound).
+- 📦 **Static or animated packs** of 3 to 30 stickers, with an auto-generated tray icon (you can pick another one).
 - ✅ **Send to WhatsApp and WhatsApp Business**, with a notice when a pack is already added.
-- 📤 **Share** single stickers and **receive images** from other apps' "Share" menu.
+- 📤 **Share** single stickers and **receive images, videos and GIFs** from other apps' "Share" menu.
 - 🔄 **Update checks** through GitHub Releases, with an in-app changelog.
 - 🌗 **Light and dark themes** and a **responsive layout** for phones, foldables and tablets.
 - 🌍 **Portuguese (Brazil)** and **English** UI.
@@ -185,6 +206,14 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 3. **Step 1 – Cut out:** use *Remove background (AI)*, *Lasso* or *Eraser*, then tap **Next**.
 4. **Step 2 – Edit:** adjust the position, add text, an outline and emojis, then tap **Save sticker**.
 5. With 3 or more stickers, tap **Add to WhatsApp**.
+
+**Animated stickers:** create a pack of type **Animated**, tap **New sticker** and pick *Video or GIF from gallery* or *Search the web for a GIF*. Adjust the clip, framing and background, then tap **Make sticker**.
+
+**GIFs from the web:** on the home screen tap **Search GIFs**, search, tap **Grab GIFs** (or touch and hold the image) and choose an animated pack.
+
+#### Stickers with sound
+
+WhatsApp only lets you create stickers with sound **inside WhatsApp itself**: the pack import format that other apps use has no audio field. So Stive's **Sticker with sound** option trims the video (up to 10 s), makes it square 512×512 with the audio and saves it to *Gallery › Movies › Stive Stickers*. Then open a chat in WhatsApp, tap **Stickers › Create** and pick the video.
 
 ### Build from the terminal (no Android Studio)
 

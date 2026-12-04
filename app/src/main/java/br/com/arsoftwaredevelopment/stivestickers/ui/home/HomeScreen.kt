@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,7 +33,10 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.Gif
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -82,9 +87,13 @@ fun saveLastPublisher(context: Context, value: String) =
 @Composable
 fun HomeScreen(
     sharedImage: Uri?,
+    /** true quando a mídia recebida é vídeo/GIF (vai para um pacote animado). */
+    sharedIsAnimated: Boolean,
     onSharedImageConsumed: () -> Unit,
     onOpenPack: (String) -> Unit,
-    onCreateSticker: (packId: String, image: Uri?) -> Unit,
+    onCreateSticker: (packId: String, media: Uri?, animated: Boolean) -> Unit,
+    onSearchGifs: () -> Unit,
+    onSoundSticker: () -> Unit,
     onAbout: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -116,7 +125,11 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    HeroCard(onNewPack = { createForShared = false; showCreate = true })
+                    HeroCard(
+                        onNewPack = { createForShared = false; showCreate = true },
+                        onSearchGifs = onSearchGifs,
+                        onSoundSticker = onSoundSticker,
+                    )
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(
@@ -143,14 +156,17 @@ fun HomeScreen(
             initialName = "",
             initialPublisher = lastPublisher(context),
             onDismiss = { showCreate = false; createForShared = false },
-            onConfirm = { name, publisher ->
+            // Mídia animada recebida: o pacote precisa ser animado (sem escolha).
+            animatedOption = if (createForShared && sharedIsAnimated) null else false,
+            onConfirm = { name, publisher, animatedChoice ->
                 saveLastPublisher(context, publisher)
-                val pack = PackRepository.createPack(name, publisher)
+                val animated = if (createForShared && sharedIsAnimated) true else animatedChoice
+                val pack = PackRepository.createPack(name, publisher, animated)
                 showCreate = false
                 if (createForShared && sharedImage != null) {
                     val img = sharedImage
                     onSharedImageConsumed()
-                    onCreateSticker(pack.id, img)
+                    onCreateSticker(pack.id, img, pack.animated)
                 } else {
                     onOpenPack(pack.id)
                 }
@@ -162,7 +178,9 @@ fun HomeScreen(
     if (sharedImage != null && !showCreate) {
         AlertDialog(
             onDismissRequest = onSharedImageConsumed,
-            title = { Text(stringResource(R.string.pick_pack_title)) },
+            title = {
+                Text(stringResource(if (sharedIsAnimated) R.string.pick_animated_pack_title else R.string.pick_pack_title))
+            },
             text = {
                 LazyColumn(Modifier.height(320.dp)) {
                     item {
@@ -172,7 +190,7 @@ fun HomeScreen(
                             modifier = Modifier.clickable { createForShared = true; showCreate = true },
                         )
                     }
-                    items(packs.filter { !it.isFull }, key = { it.id }) { p ->
+                    items(packs.filter { !it.isFull && it.animated == sharedIsAnimated }, key = { it.id }) { p ->
                         ListItem(
                             headlineContent = { Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = { Text(pluralStringResource(R.plurals.stickers_count, p.stickers.size, p.stickers.size)) },
@@ -185,7 +203,7 @@ fun HomeScreen(
                             modifier = Modifier.clickable {
                                 val img = sharedImage
                                 onSharedImageConsumed()
-                                onCreateSticker(p.id, img)
+                                onCreateSticker(p.id, img, p.animated)
                             },
                         )
                     }
@@ -197,8 +215,9 @@ fun HomeScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HeroCard(onNewPack: () -> Unit) {
+private fun HeroCard(onNewPack: () -> Unit, onSearchGifs: () -> Unit, onSoundSticker: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -224,20 +243,46 @@ private fun HeroCard(onNewPack: () -> Unit) {
                 modifier = Modifier.widthIn(max = 520.dp),
             )
             Spacer(Modifier.height(4.dp))
-            Surface(
-                onClick = onNewPack,
-                shape = RoundedCornerShape(16.dp),
-                color = Color.White,
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(
-                    Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    onClick = onNewPack,
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White,
                 ) {
-                    Icon(Icons.Rounded.Add, null, tint = Brand.VioletDeep)
-                    Spacer(Modifier.size(8.dp))
-                    Text(stringResource(R.string.new_pack), color = Brand.VioletDeep, style = MaterialTheme.typography.titleMedium)
+                    Row(
+                        Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.Add, null, tint = Brand.VioletDeep)
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.new_pack), color = Brand.VioletDeep, style = MaterialTheme.typography.titleMedium)
+                    }
                 }
+                HeroGhostButton(Icons.Rounded.Gif, stringResource(R.string.home_search_gifs), onSearchGifs)
+                HeroGhostButton(Icons.Rounded.GraphicEq, stringResource(R.string.home_sound_sticker), onSoundSticker)
             }
+        }
+    }
+}
+
+@Composable
+private fun HeroGhostButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White.copy(alpha = 0.16f),
+        modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, null, tint = Color.White)
+            Spacer(Modifier.size(8.dp))
+            Text(label, color = Color.White, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -310,6 +355,14 @@ private fun PackCard(pack: StickerPack, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
+                if (pack.animated) {
+                    Icon(
+                        Icons.Rounded.Movie, stringResource(R.string.pack_type_animated),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp).padding(end = 2.dp),
+                    )
+                    Spacer(Modifier.size(4.dp))
+                }
                 if (pack.canSendToWhatsApp) {
                     Icon(
                         Icons.Rounded.CheckCircle, null,

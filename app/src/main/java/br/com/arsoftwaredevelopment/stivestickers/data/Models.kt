@@ -10,6 +10,7 @@ object StickerLimits {
     const val MAX_STICKERS = 30
     const val STICKER_SIZE_PX = 512
     const val STATIC_MAX_BYTES = 100 * 1024
+    const val ANIMATED_MAX_BYTES = 500 * 1024
     const val TRAY_SIZE_PX = 96
     const val TRAY_MAX_BYTES = 50 * 1024
     const val MAX_EMOJIS = 3
@@ -29,6 +30,8 @@ data class StickerPack(
     val imageDataVersion: Int,
     val createdAt: Long,
     val stickers: List<Sticker>,
+    /** Pacotes do WhatsApp são todos estáticos ou todos animados, nunca misturados. */
+    val animated: Boolean = false,
 ) {
     val canSendToWhatsApp: Boolean get() = stickers.size >= StickerLimits.MIN_STICKERS && trayFileName != null
     val isFull: Boolean get() = stickers.size >= StickerLimits.MAX_STICKERS

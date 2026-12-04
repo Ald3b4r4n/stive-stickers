@@ -23,6 +23,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import br.com.arsoftwaredevelopment.stivestickers.ui.about.AboutScreen
+import br.com.arsoftwaredevelopment.stivestickers.ui.browser.GifBrowserScreen
+import br.com.arsoftwaredevelopment.stivestickers.ui.editor.AnimatedEditorScreen
 import br.com.arsoftwaredevelopment.stivestickers.ui.editor.EditorScreen
 import br.com.arsoftwaredevelopment.stivestickers.ui.home.HomeScreen
 import br.com.arsoftwaredevelopment.stivestickers.ui.pack.PackScreen
@@ -32,6 +34,8 @@ sealed interface Screen {
     data object Home : Screen
     data class Pack(val packId: String) : Screen
     data class Editor(val packId: String, val initialImage: Uri? = null) : Screen
+    data class AnimatedEditor(val packId: String?, val media: Uri? = null, val sound: Boolean = false) : Screen
+    data class GifBrowser(val packId: String?) : Screen
     data object About : Screen
 }
 
@@ -39,6 +43,9 @@ class MainActivity : ComponentActivity() {
 
     private var stack by mutableStateOf(listOf<Screen>(Screen.Home))
     private var sharedImage by mutableStateOf<Uri?>(null)
+    private var sharedIsAnimated by mutableStateOf(false)
+    /** Mídia escolhida no navegador sem pacote definido: aguarda a escolha do pacote animado. */
+    private var pendingGif by mutableStateOf<Uri?>(null)
     private var navForward = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,16 +69,50 @@ class MainActivity : ComponentActivity() {
                     ) { screen ->
                         when (screen) {
                             Screen.Home -> HomeScreen(
-                                sharedImage = sharedImage,
-                                onSharedImageConsumed = { sharedImage = null },
+                                sharedImage = sharedImage ?: pendingGif,
+                                sharedIsAnimated = sharedIsAnimated || pendingGif != null,
+                                onSharedImageConsumed = { sharedImage = null; pendingGif = null; sharedIsAnimated = false },
                                 onOpenPack = { push(Screen.Pack(it)) },
-                                onCreateSticker = { packId, uri -> push(Screen.Editor(packId, uri)) },
+                                onCreateSticker = { packId, uri, animated ->
+                                    push(if (animated) Screen.AnimatedEditor(packId, uri) else Screen.Editor(packId, uri))
+                                },
+                                onSearchGifs = { push(Screen.GifBrowser(null)) },
+                                onSoundSticker = { push(Screen.AnimatedEditor(null, null, sound = true)) },
                                 onAbout = { push(Screen.About) },
                             )
                             is Screen.Pack -> PackScreen(
                                 packId = screen.packId,
                                 onBack = ::pop,
                                 onNewSticker = { push(Screen.Editor(screen.packId)) },
+                                onNewAnimated = { push(Screen.AnimatedEditor(screen.packId)) },
+                                onSearchGifs = { push(Screen.GifBrowser(screen.packId)) },
+                            )
+                            is Screen.AnimatedEditor -> AnimatedEditorScreen(
+                                packId = screen.packId,
+                                initialMedia = screen.media,
+                                soundMode = screen.sound,
+                                onClose = ::pop,
+                                onSaved = {
+                                    navForward = false
+                                    val id = screen.packId
+                                    stack = stack.dropLast(1).let { s ->
+                                        if (id == null || s.lastOrNull() == Screen.Pack(id)) s else s + Screen.Pack(id)
+                                    }
+                                },
+                            )
+                            is Screen.GifBrowser -> GifBrowserScreen(
+                                onClose = ::pop,
+                                onMediaReady = { uri ->
+                                    val id = screen.packId
+                                    navForward = true
+                                    if (id != null) {
+                                        stack = stack.dropLast(1) + Screen.AnimatedEditor(id, uri)
+                                    } else {
+                                        // Volta ao início para escolher (ou criar) o pacote animado.
+                                        pendingGif = uri
+                                        stack = listOf(Screen.Home)
+                                    }
+                                },
                             )
                             is Screen.Editor -> EditorScreen(
                                 packId = screen.packId,
@@ -99,7 +140,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleShareIntent(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND || intent.type?.startsWith("image/") != true) return
+        val type = intent?.type ?: return
+        if (intent.action != Intent.ACTION_SEND || !(type.startsWith("image/") || type.startsWith("video/"))) return
         val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) {
             intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         } else {
@@ -107,6 +149,7 @@ class MainActivity : ComponentActivity() {
             intent.getParcelableExtra(Intent.EXTRA_STREAM)
         }
         if (uri != null) {
+            sharedIsAnimated = type.startsWith("video/") || type == "image/gif"
             sharedImage = uri
             stack = listOf(Screen.Home)
         }

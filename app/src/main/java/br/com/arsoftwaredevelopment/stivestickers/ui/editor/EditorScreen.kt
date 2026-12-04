@@ -123,9 +123,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 enum class CutMode { ORIGINAL, AUTO, LASSO, CIRCLE, SQUARE, ERASER }
-private enum class EditTarget { IMAGE, TEXT }
+internal enum class EditTarget { IMAGE, TEXT }
 
-private val PALETTE = listOf(
+internal val PALETTE = listOf(
     Color.White, Color.Black, Color(0xFFFFD60A), Color(0xFFFF3B30),
     Color(0xFFFF4D8D), Color(0xFF8B5CF6), Color(0xFF22D3EE), Color(0xFFA3E635),
 )
@@ -619,7 +619,7 @@ private fun ModeChip(
 private fun LocalContentColorFallback(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
-private fun EmptyPicker(onPick: () -> Unit) {
+internal fun EmptyPicker(onPick: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -641,7 +641,7 @@ private fun EmptyPicker(onPick: () -> Unit) {
 // ------------------------------------------------------------------------------------
 
 @Composable
-private fun ComposeStage(
+internal fun ComposeStage(
     layer: Bitmap?,
     spec: StickerSpec,
     target: EditTarget,
@@ -774,12 +774,12 @@ private fun EditControls(
 }
 
 @Composable
-private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.titleSmall, modifier = modifier)
 }
 
 @Composable
-private fun ColorRow(selected: Color, onSelect: (Color) -> Unit) {
+internal fun ColorRow(selected: Color, onSelect: (Color) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         PALETTE.forEach { c ->
             val isSel = c.toArgb() == selected.toArgb()
@@ -833,7 +833,7 @@ fun EmojiPicker(selected: List<String>, onChange: (List<String>) -> Unit) {
 }
 
 @Composable
-private fun TextDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+internal fun TextDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var value by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,

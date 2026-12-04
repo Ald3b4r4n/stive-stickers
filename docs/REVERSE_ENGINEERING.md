@@ -56,16 +56,16 @@ Os dois APKs incluem `play-services-mlkit-subject-segmentation.properties`, ou s
 
 ### 5. Recursos dos apps de referência (observado no manifest)
 
-| Recurso | Sticker Maker | Sticker.ly | Stive Stickers 1.0 |
+| Recurso | Sticker Maker | Sticker.ly | Stive Stickers 1.1 |
 |---|---|---|---|
 | Recorte com IA | ✅ ML Kit | ✅ ML Kit | ✅ ML Kit |
 | Recorte manual | ✅ (`CutOutActivity`, `CropImageActivity`) | ✅ | ✅ Laço, Borracha, Círculo, Quadrado |
 | Texto | ✅ (`TextActivity`) | ✅ | ✅ |
 | Fundos/decoração | ✅ (`BackgroundActivity`, `DecorActivity`) | ✅ | ➖ (planejado) |
-| GIF/animadas | ✅ (Tenor, `libwebpmux`) | ✅ | ➖ (planejado) |
-| Receber imagem via "Compartilhar" | ✅ (`ACTION_SEND`) | ✅ | ✅ |
+| GIF/animadas | ✅ (Tenor, `libwebpmux`) | ✅ | ✅ vídeo/GIF → WebP animado (muxer próprio em Kotlin) e navegador interno (Tenor, GIPHY, Google) |
+| Receber imagem via "Compartilhar" | ✅ (`ACTION_SEND`) | ✅ | ✅ imagens, vídeos e GIFs |
 | Anúncios / rastreamento | ⚠️ Firebase/Google Analytics, AD_ID, AdServices | ⚠️ vários SDKs de anúncio, Adjust, AD_ID | ✅ **nenhum** |
-| Permissões declaradas (`uses-permission`) | 17 | 25 | **3**: `INTERNET` (verificar atualizações), `ACCESS_NETWORK_STATE` (Google Play Services) e a permissão interna `DYNAMIC_RECEIVER_NOT_EXPORTED` do AndroidX |
+| Permissões declaradas (`uses-permission`) | 17 | 25 | **6**: `INTERNET` (atualizações e navegador de GIFs), `ACCESS_NETWORK_STATE` e `WAKE_LOCK` (bibliotecas Google/Media3), a permissão interna `DYNAMIC_RECEIVER_NOT_EXPORTED` do AndroidX e `WRITE`/`READ_EXTERNAL_STORAGE` só até o Android 9 (salvar o vídeo na galeria) |
 
 ### 6. WhatsApp e WhatsApp Business
 

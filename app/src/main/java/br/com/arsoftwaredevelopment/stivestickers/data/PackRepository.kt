@@ -1,7 +1,6 @@
 package br.com.arsoftwaredevelopment.stivestickers.data
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import br.com.arsoftwaredevelopment.stivestickers.image.ImageUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,7 +41,7 @@ object PackRepository {
     /** Lê do disco (usado pelo ContentProvider, que pode rodar em outra thread). */
     fun snapshot(): List<StickerPack> = synchronized(lock) { _packs.value }
 
-    fun createPack(name: String, publisher: String): StickerPack = synchronized(lock) {
+    fun createPack(name: String, publisher: String, animated: Boolean = false): StickerPack = synchronized(lock) {
         val id = "pack_" + UUID.randomUUID().toString().replace("-", "").take(12)
         val pack = StickerPack(
             id = id,
@@ -52,6 +51,7 @@ object PackRepository {
             imageDataVersion = 1,
             createdAt = System.currentTimeMillis(),
             stickers = emptyList(),
+            animated = animated,
         )
         packDir(id).mkdirs()
         write(pack)
@@ -114,7 +114,7 @@ object PackRepository {
 
     /** O ícone (tray) do WhatsApp precisa ser PNG 96x96 com no máximo 50 KB. */
     private fun writeTray(pack: StickerPack, sourceSticker: String): StickerPack {
-        val src = BitmapFactory.decodeFile(stickerFile(pack.id, sourceSticker).absolutePath) ?: return pack
+        val src = ImageUtils.decodeStickerFile(stickerFile(pack.id, sourceSticker)) ?: return pack
         // Nome muda a cada versão para o WhatsApp não reaproveitar o cache antigo.
         val newName = "tray_${pack.imageDataVersion}.png"
         stickerFile(pack.id, newName).writeBytes(ImageUtils.encodeTrayPng(src))
@@ -147,6 +147,7 @@ object PackRepository {
             trayFileName = json.optString("tray").takeIf { it.isNotBlank() },
             imageDataVersion = json.optInt("imageDataVersion", 1),
             createdAt = json.optLong("createdAt"),
+            animated = json.optBoolean("animated", false),
             stickers = (0 until arr.length()).map { i ->
                 val s = arr.getJSONObject(i)
                 val e = s.optJSONArray("emojis") ?: JSONArray()
@@ -163,6 +164,7 @@ object PackRepository {
             .put("tray", pack.trayFileName ?: "")
             .put("imageDataVersion", pack.imageDataVersion)
             .put("createdAt", pack.createdAt)
+            .put("animated", pack.animated)
             .put("stickers", JSONArray().apply {
                 pack.stickers.forEach {
                     put(JSONObject().put("file", it.fileName).put("emojis", JSONArray(it.emojis)))

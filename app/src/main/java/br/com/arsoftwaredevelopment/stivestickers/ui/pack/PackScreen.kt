@@ -53,6 +53,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.rounded.Gif
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,6 +85,7 @@ import br.com.arsoftwaredevelopment.stivestickers.data.StickerPack
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.ConfirmDialog
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.GradientButton
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.PackInfoDialog
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.AnimatedStickerImage
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.StickerImage
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.stickerBackground
 import br.com.arsoftwaredevelopment.stivestickers.ui.editor.EmojiPicker
@@ -95,7 +98,13 @@ import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PackScreen(packId: String, onBack: () -> Unit, onNewSticker: () -> Unit) {
+fun PackScreen(
+    packId: String,
+    onBack: () -> Unit,
+    onNewSticker: () -> Unit,
+    onNewAnimated: () -> Unit,
+    onSearchGifs: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val packs by PackRepository.packs.collectAsStateWithLifecycle()
@@ -108,6 +117,7 @@ fun PackScreen(packId: String, onBack: () -> Unit, onNewSticker: () -> Unit) {
     var selected by remember { mutableStateOf<Sticker?>(null) }
     var refreshTick by remember { mutableIntStateOf(0) }
     var addedToWhatsApp by remember { mutableStateOf(false) }
+    var chooseAnimatedSource by remember { mutableStateOf(false) }
 
     val msgOk = stringResource(R.string.whatsapp_added_ok)
     val msgCancel = stringResource(R.string.whatsapp_add_cancelled)
@@ -187,7 +197,10 @@ fun PackScreen(packId: String, onBack: () -> Unit, onNewSticker: () -> Unit) {
                     )
                 }
                 item {
-                    AddTile(enabled = !pack.isFull, onClick = onNewSticker)
+                    AddTile(
+                        enabled = !pack.isFull,
+                        onClick = { if (pack.animated) chooseAnimatedSource = true else onNewSticker() },
+                    )
                 }
                 items(pack.stickers, key = { it.fileName }) { s ->
                     Surface(
@@ -197,7 +210,9 @@ fun PackScreen(packId: String, onBack: () -> Unit, onNewSticker: () -> Unit) {
                         modifier = Modifier.aspectRatio(1f),
                     ) {
                         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).stickerBackground()) {
-                            StickerImage(PackRepository.stickerFile(pack.id, s.fileName), Modifier.fillMaxSize())
+                            val f = PackRepository.stickerFile(pack.id, s.fileName)
+                            if (pack.animated) AnimatedStickerImage(f, Modifier.fillMaxSize())
+                            else StickerImage(f, Modifier.fillMaxSize())
                             if (s.emojis.isNotEmpty()) {
                                 Text(
                                     s.emojis.first(),
@@ -219,7 +234,33 @@ fun PackScreen(packId: String, onBack: () -> Unit, onNewSticker: () -> Unit) {
             initialName = pack.name,
             initialPublisher = pack.publisher,
             onDismiss = { showEdit = false },
-            onConfirm = { n, p -> PackRepository.updatePackInfo(pack.id, n, p); showEdit = false },
+            onConfirm = { n, p, _ -> PackRepository.updatePackInfo(pack.id, n, p); showEdit = false },
+        )
+    }
+    if (chooseAnimatedSource) {
+        AlertDialog(
+            onDismissRequest = { chooseAnimatedSource = false },
+            title = { Text(stringResource(R.string.add_sticker)) },
+            text = {
+                Column {
+                    androidx.compose.material3.ListItem(
+                        headlineContent = { Text(stringResource(R.string.anim_source_gallery)) },
+                        supportingContent = { Text(stringResource(R.string.anim_source_gallery_hint)) },
+                        leadingContent = { Icon(Icons.Rounded.Image, null) },
+                        modifier = Modifier.clickable { chooseAnimatedSource = false; onNewAnimated() },
+                    )
+                    androidx.compose.material3.ListItem(
+                        headlineContent = { Text(stringResource(R.string.anim_source_web)) },
+                        supportingContent = { Text(stringResource(R.string.anim_source_web_hint)) },
+                        leadingContent = { Icon(androidx.compose.material.icons.Icons.Rounded.Gif, null) },
+                        modifier = Modifier.clickable { chooseAnimatedSource = false; onSearchGifs() },
+                    )
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { chooseAnimatedSource = false }) { Text(stringResource(R.string.cancel)) }
+            },
         )
     }
     if (showDelete) {
@@ -375,10 +416,9 @@ private fun StickerSheet(pack: StickerPack, sticker: Sticker, onDismiss: () -> U
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            StickerImage(
-                PackRepository.stickerFile(pack.id, sticker.fileName),
-                Modifier.size(200.dp).clip(RoundedCornerShape(24.dp)).stickerBackground(),
-            )
+            val file = PackRepository.stickerFile(pack.id, sticker.fileName)
+            val previewModifier = Modifier.size(200.dp).clip(RoundedCornerShape(24.dp)).stickerBackground()
+            if (pack.animated) AnimatedStickerImage(file, previewModifier) else StickerImage(file, previewModifier)
             Text(stringResource(R.string.emoji), style = MaterialTheme.typography.labelLarge)
             EmojiPicker(
                 selected = sticker.emojis,

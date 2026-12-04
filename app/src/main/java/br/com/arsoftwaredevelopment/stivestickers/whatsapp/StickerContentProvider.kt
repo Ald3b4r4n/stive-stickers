@@ -105,7 +105,7 @@ class StickerContentProvider : ContentProvider() {
                 .add("$repoUrl/blob/main/LICENSE")
                 .add(p.imageDataVersion.toString())
                 .add(0)
-                .add(0)
+                .add(if (p.animated) 1 else 0)
         }
         cursor.setNotificationUri(requireNotNull(context).contentResolver, uri)
         return cursor

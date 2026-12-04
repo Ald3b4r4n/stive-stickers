@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +64,7 @@ object BitmapCache {
     fun load(file: File): Bitmap? {
         val key = file.absolutePath + ":" + file.lastModified()
         cache.get(key)?.let { return it }
-        val bmp = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+        val bmp = br.com.arsoftwaredevelopment.stivestickers.image.ImageUtils.decodeStickerFile(file) ?: return null
         cache.put(key, bmp)
         return bmp
     }
@@ -143,10 +145,13 @@ fun PackInfoDialog(
     initialName: String,
     initialPublisher: String,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, publisher: String) -> Unit,
+    /** null = não mostra a escolha; true/false = valor inicial do tipo "animado". */
+    animatedOption: Boolean? = null,
+    onConfirm: (name: String, publisher: String, animated: Boolean) -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName) }
     var publisher by remember { mutableStateOf(initialPublisher) }
+    var animated by remember { mutableStateOf(animatedOption ?: false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -168,12 +173,30 @@ fun PackInfoDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (animatedOption != null) {
+                    Text(stringResource(R.string.pack_type), style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.FilterChip(
+                            selected = !animated, onClick = { animated = false },
+                            label = { Text(stringResource(R.string.pack_type_static)) },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = animated, onClick = { animated = true },
+                            label = { Text(stringResource(R.string.pack_type_animated)) },
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.pack_type_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = name.isNotBlank() && publisher.isNotBlank(),
-                onClick = { onConfirm(name, publisher) },
+                onClick = { onConfirm(name, publisher, animated) },
             ) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
@@ -197,6 +220,79 @@ fun ConfirmDialog(
                 Text(confirmLabel, color = MaterialTheme.colorScheme.error)
             }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** Exibe a figurinha animada (Android 9+); em versões antigas mostra o 1º quadro. */
+@Composable
+fun AnimatedStickerImage(file: File?, modifier: Modifier = Modifier) {
+    if (file == null || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) {
+        StickerImage(file, modifier); return
+    }
+    val key = file.absolutePath + ":" + file.lastModified()
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = { ctx ->
+            android.widget.ImageView(ctx).apply {
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                val pad = (6 * ctx.resources.displayMetrics.density).toInt()
+                setPadding(pad, pad, pad, pad)
+            }
+        },
+        update = { iv ->
+            if (iv.tag != key) {
+                iv.tag = key
+                runCatching {
+                    val d = android.graphics.ImageDecoder.decodeDrawable(android.graphics.ImageDecoder.createSource(file))
+                    iv.setImageDrawable(d)
+                    (d as? android.graphics.drawable.AnimatedImageDrawable)?.start()
+                }
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+/** Escolha de pacote (com opção de criar um novo). */
+@Composable
+fun PackPickerDialog(
+    title: String,
+    packs: List<br.com.arsoftwaredevelopment.stivestickers.data.StickerPack>,
+    onNewPack: () -> Unit,
+    onPick: (br.com.arsoftwaredevelopment.stivestickers.data.StickerPack) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.height(320.dp)) {
+                item {
+                    androidx.compose.material3.ListItem(
+                        headlineContent = { Text(stringResource(R.string.new_pack)) },
+                        leadingContent = { Icon(Icons.Rounded.Add, null) },
+                        modifier = Modifier.clickable(onClick = onNewPack),
+                    )
+                }
+                items(packs.size) { i ->
+                    val p = packs[i]
+                    androidx.compose.material3.ListItem(
+                        headlineContent = { Text(p.name, maxLines = 1) },
+                        supportingContent = {
+                            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.stickers_count, p.stickers.size, p.stickers.size))
+                        },
+                        leadingContent = {
+                            StickerImage(
+                                p.trayFileName?.let { br.com.arsoftwaredevelopment.stivestickers.data.PackRepository.stickerFile(p.id, it) },
+                                Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).stickerBackground(),
+                            )
+                        },
+                        modifier = Modifier.clickable { onPick(p) },
+                    )
+                }
+            }
+        },
+        confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

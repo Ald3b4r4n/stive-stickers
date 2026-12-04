@@ -109,6 +109,10 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.mlkit.subject.segmentation)
+    implementation(libs.media3.transformer)
+    implementation(libs.media3.effect)
+    implementation(libs.media3.common)
+    implementation(libs.glide.gifdecoder)
 
     testImplementation(libs.junit)
 }
