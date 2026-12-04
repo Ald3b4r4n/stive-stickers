@@ -37,6 +37,9 @@ import androidx.compose.material.icons.rounded.Gif
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.runtime.LaunchedEffect
+import br.com.arsoftwaredevelopment.stivestickers.update.UpdateChecker
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -67,15 +70,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.arsoftwaredevelopment.stivestickers.R
 import br.com.arsoftwaredevelopment.stivestickers.data.PackRepository
 import br.com.arsoftwaredevelopment.stivestickers.data.StickerPack
-import br.com.arsoftwaredevelopment.stivestickers.ui.components.GradientButton
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.DecoSticker
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopButton
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopIconBlock
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.Wordmark
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.pop
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.popInk
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.PackInfoDialog
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.StickerImage
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.stickerBackground
 import br.com.arsoftwaredevelopment.stivestickers.ui.theme.Brand
-import br.com.arsoftwaredevelopment.stivestickers.ui.theme.GradientTitle
 
 private const val PREFS = "stive_prefs"
 private const val KEY_PUBLISHER = "last_publisher"
+private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
 
 fun lastPublisher(context: Context): String =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PUBLISHER, "") ?: ""
@@ -98,6 +106,17 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val packs by PackRepository.packs.collectAsStateWithLifecycle()
+    val updateStatus by UpdateChecker.latest.collectAsStateWithLifecycle()
+    // Verificação automática discreta (no máximo a cada 6 horas).
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val last = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0)
+        if (UpdateChecker.latest.value == null && System.currentTimeMillis() - last > 6 * 3600_000L) {
+            if (UpdateChecker.check() !is UpdateChecker.Status.Error) {
+                prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, System.currentTimeMillis()).apply()
+            }
+        }
+    }
     var showCreate by remember { mutableStateOf(false) }
     // Quando o pacote é criado a partir de uma imagem compartilhada, abre direto o editor.
     var createForShared by remember { mutableStateOf(false) }
@@ -106,7 +125,7 @@ fun HomeScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.merge(GradientTitle)) },
+                title = { Wordmark(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(onClick = onAbout) {
                         Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.about))
@@ -130,6 +149,9 @@ fun HomeScreen(
                         onSearchGifs = onSearchGifs,
                         onSoundSticker = onSoundSticker,
                     )
+                }
+                (updateStatus as? UpdateChecker.Status.Available)?.let { av ->
+                    item(span = { GridItemSpan(maxLineSpan) }) { UpdateBanner(av.release.version, onAbout) }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(
@@ -218,72 +240,85 @@ fun HomeScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeroCard(onNewPack: () -> Unit, onSearchGifs: () -> Unit, onSoundSticker: () -> Unit) {
+    val ink = popInk()
     Box(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brand.gradient)
-            .padding(24.dp)
+            .padding(end = 4.dp, bottom = 4.dp)
+            .pop(Brand.Lemon, ink, RoundedCornerShape(24.dp), shadow = 5.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.size(8.dp))
-                Text("WhatsApp Stickers", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
-            }
+        // Figurinhas decorativas no canto
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 14.dp)) {
+            DecoSticker("😎", rotation = 10f, modifier = Modifier.padding(start = 30.dp))
+            DecoSticker("🔥", rotation = -12f, size = 38.dp, modifier = Modifier.padding(top = 40.dp))
+        }
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                "WHATSAPP STICKERS",
+                color = Brand.Ink,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Brand.White)
+                    .border(1.5.dp, Brand.Ink, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
             Text(
                 stringResource(R.string.home_hero_title),
-                color = Color.White,
+                color = Brand.Ink,
                 style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(end = 72.dp),
             )
             Text(
                 stringResource(R.string.home_hero_subtitle),
-                color = Color.White.copy(alpha = 0.9f),
+                color = Brand.Ink.copy(alpha = 0.8f),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.widthIn(max = 520.dp),
             )
             Spacer(Modifier.height(4.dp))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Surface(
-                    onClick = onNewPack,
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Rounded.Add, null, tint = Brand.VioletDeep)
-                        Spacer(Modifier.size(8.dp))
-                        Text(stringResource(R.string.new_pack), color = Brand.VioletDeep, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-                HeroGhostButton(Icons.Rounded.Gif, stringResource(R.string.home_search_gifs), onSearchGifs)
-                HeroGhostButton(Icons.Rounded.GraphicEq, stringResource(R.string.home_sound_sticker), onSoundSticker)
+                PopButton(
+                    stringResource(R.string.new_pack), Icons.Rounded.Add, onNewPack,
+                    container = Brand.Ink, content = Brand.Lemon,
+                )
+                PopButton(
+                    stringResource(R.string.home_search_gifs), Icons.Rounded.Gif, onSearchGifs,
+                    container = Brand.White, content = Brand.Ink,
+                )
+                PopButton(
+                    stringResource(R.string.home_sound_sticker), Icons.Rounded.GraphicEq, onSoundSticker,
+                    container = Brand.Mint, content = Brand.Ink,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun HeroGhostButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White.copy(alpha = 0.16f),
-        modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
+private fun UpdateBanner(version: String, onOpen: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(end = 4.dp, bottom = 4.dp)
+            .pop(Brand.Mint, popInk(), RoundedCornerShape(18.dp))
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, null, tint = Color.White)
-            Spacer(Modifier.size(8.dp))
-            Text(label, color = Color.White, style = MaterialTheme.typography.titleMedium)
-        }
+        Icon(Icons.Rounded.SystemUpdate, null, tint = Brand.Ink)
+        Spacer(Modifier.size(12.dp))
+        Text(
+            stringResource(R.string.home_update_banner, version),
+            color = Brand.Ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
+        )
+        Text(
+            stringResource(R.string.home_update_action),
+            color = Brand.Lemon, style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Brand.Ink).padding(horizontal = 12.dp, vertical = 6.dp),
+        )
     }
 }
 
@@ -294,12 +329,7 @@ private fun EmptyState() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            Modifier.size(96.dp).clip(CircleShape).background(Brand.gradientSoft),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Collections, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp))
-        }
+        PopIconBlock(Icons.Rounded.Collections, fill = Brand.Sky)
         Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleMedium)
         Text(
             stringResource(R.string.empty_subtitle),
@@ -311,11 +341,11 @@ private fun EmptyState() {
 
 @Composable
 private fun PackCard(pack: StickerPack, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(24.dp)),
+    Box(
+        Modifier
+            .padding(end = 4.dp, bottom = 4.dp)
+            .pop(MaterialTheme.colorScheme.surfaceContainerLowest, popInk(), RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
     ) {
         Column(Modifier.padding(10.dp)) {
             // Prévia 2x2
@@ -323,7 +353,7 @@ private fun PackCard(pack: StickerPack, onClick: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .stickerBackground()
                     .padding(4.dp),
             ) {
@@ -366,7 +396,7 @@ private fun PackCard(pack: StickerPack, onClick: () -> Unit) {
                 if (pack.canSendToWhatsApp) {
                     Icon(
                         Icons.Rounded.CheckCircle, null,
-                        tint = Brand.Lime,
+                        tint = Brand.Mint,
                         modifier = Modifier.size(16.dp),
                     )
                 }

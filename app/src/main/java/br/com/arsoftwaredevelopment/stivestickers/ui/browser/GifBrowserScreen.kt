@@ -1,5 +1,9 @@
 package br.com.arsoftwaredevelopment.stivestickers.ui.browser
 
+import androidx.compose.foundation.border
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.popInk
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.pop
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.DecoSticker
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.Uri
@@ -416,12 +420,15 @@ private fun BrowserHome(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brand.gradient).padding(22.dp)
+                Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)
+                    .pop(Brand.Sky, popInk(), RoundedCornerShape(24.dp), shadow = 5.dp)
+                    .padding(22.dp)
             ) {
+                DecoSticker("😂", rotation = 12f, modifier = Modifier.align(Alignment.TopEnd))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Rounded.Gif, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(40.dp))
-                    Text(stringResource(R.string.browser_hero_title), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.headlineSmall)
-                    Text(stringResource(R.string.browser_hero_subtitle), color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium)
+                    Icon(Icons.Rounded.Gif, null, tint = Brand.Ink, modifier = Modifier.size(40.dp))
+                    Text(stringResource(R.string.browser_hero_title), color = Brand.Ink, style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.browser_hero_subtitle), color = Brand.Ink.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             OutlinedTextField(
@@ -453,11 +460,14 @@ private fun BrowserHome(
                     }
                 }
             }
-            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+            Surface(
+                shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = androidx.compose.foundation.BorderStroke(2.dp, popInk()),
+            ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(32.dp).clip(CircleShape).background(Brand.gradientSoft), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.TouchApp, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        Box(Modifier.size(32.dp).clip(CircleShape).background(Brand.Lemon).border(1.5.dp, Brand.Ink, CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.TouchApp, null, Modifier.size(18.dp), tint = Brand.Ink)
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(stringResource(R.string.browser_how_title), style = MaterialTheme.typography.titleSmall)

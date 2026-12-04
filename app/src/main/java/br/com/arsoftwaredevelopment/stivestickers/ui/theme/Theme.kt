@@ -8,94 +8,103 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * Identidade visual "álbum de figurinhas": papel creme, contorno preto grosso,
+ * sombra chapada deslocada e cores vivas e lisas (sem degradês).
+ */
 object Brand {
-    val Violet = Color(0xFF7C3AED)
-    val VioletDeep = Color(0xFF6D28D9)
-    val Pink = Color(0xFFDB2777)
-    val Orange = Color(0xFFF97316)
-    val Cyan = Color(0xFF22D3EE)
-    val Lime = Color(0xFFA3E635)
-
-    val gradient = Brush.linearGradient(listOf(VioletDeep, Pink, Orange))
-    val gradientSoft = Brush.linearGradient(listOf(Violet.copy(alpha = 0.22f), Pink.copy(alpha = 0.16f), Orange.copy(alpha = 0.10f)))
+    /** Tinta: contornos, sombras e texto principal no tema claro. */
+    val Ink = Color(0xFF17150F)
+    /** Papel: fundo do tema claro. */
+    val Paper = Color(0xFFFFF8EC)
+    /** Creme: contornos e texto no tema escuro. */
+    val Cream = Color(0xFFF6EBD3)
+    val Lemon = Color(0xFFFFD23F)
+    val Mint = Color(0xFF2EC4A0)
+    val Sky = Color(0xFF5AA9FF)
+    val Coral = Color(0xFFFF5D5D)
+    val White = Color(0xFFFFFFFF)
 }
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFB794FF),
-    onPrimary = Color(0xFF250059),
-    primaryContainer = Color(0xFF4C1D95),
-    onPrimaryContainer = Color(0xFFEBDDFF),
-    secondary = Color(0xFFFF8CC6),
-    onSecondary = Color(0xFF5B0034),
-    secondaryContainer = Color(0xFF831843),
-    onSecondaryContainer = Color(0xFFFFD8E8),
-    tertiary = Brand.Cyan,
-    onTertiary = Color(0xFF00363F),
-    background = Color(0xFF0F0B1A),
-    onBackground = Color(0xFFEDE7F6),
-    surface = Color(0xFF0F0B1A),
-    onSurface = Color(0xFFEDE7F6),
-    surfaceVariant = Color(0xFF2A2140),
-    onSurfaceVariant = Color(0xFFCBC0DD),
-    surfaceContainerLowest = Color(0xFF0B0814),
-    surfaceContainerLow = Color(0xFF161126),
-    surfaceContainer = Color(0xFF1B152D),
-    surfaceContainerHigh = Color(0xFF241C3A),
-    surfaceContainerHighest = Color(0xFF2E2547),
-    outline = Color(0xFF8B80A0),
-    outlineVariant = Color(0xFF3B3152),
-    error = Color(0xFFFFB4AB),
+private val LightColors = lightColorScheme(
+    primary = Color(0xFF0B7A66),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFBDF3E2),
+    onPrimaryContainer = Color(0xFF00382D),
+    secondary = Color(0xFFC63B3B),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFDAD6),
+    onSecondaryContainer = Color(0xFF410003),
+    tertiary = Color(0xFF7A5E00),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFE9A3),
+    onTertiaryContainer = Color(0xFF261A00),
+    background = Brand.Paper,
+    onBackground = Brand.Ink,
+    surface = Brand.Paper,
+    onSurface = Brand.Ink,
+    surfaceVariant = Color(0xFFF1E4CC),
+    onSurfaceVariant = Color(0xFF524A3A),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFFF3DF),
+    surfaceContainer = Color(0xFFFBEED6),
+    surfaceContainerHigh = Color(0xFFF5E6CB),
+    surfaceContainerHighest = Color(0xFFEFDEC0),
+    outline = Color(0xFF3A3528),
+    outlineVariant = Color(0xFFDCCDB0),
 )
 
-private val LightColors = lightColorScheme(
-    primary = Brand.VioletDeep,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFEBDDFF),
-    onPrimaryContainer = Color(0xFF250059),
-    secondary = Brand.Pink,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFFD8E8),
-    onSecondaryContainer = Color(0xFF3E0021),
-    tertiary = Color(0xFF0E7490),
-    background = Color(0xFFFBF8FF),
-    onBackground = Color(0xFF1C1726),
-    surface = Color(0xFFFBF8FF),
-    onSurface = Color(0xFF1C1726),
-    surfaceVariant = Color(0xFFEDE5F7),
-    onSurfaceVariant = Color(0xFF4A4458),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF6F1FC),
-    surfaceContainer = Color(0xFFF1EBF8),
-    surfaceContainerHigh = Color(0xFFEBE4F4),
-    surfaceContainerHighest = Color(0xFFE5DEEF),
-    outline = Color(0xFF7B7389),
-    outlineVariant = Color(0xFFD5CCE2),
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFF55E3BD),
+    onPrimary = Color(0xFF00382D),
+    primaryContainer = Color(0xFF0B5C4C),
+    onPrimaryContainer = Color(0xFFBDF3E2),
+    secondary = Color(0xFFFF8A80),
+    onSecondary = Color(0xFF5F1414),
+    secondaryContainer = Color(0xFF7D2A2A),
+    onSecondaryContainer = Color(0xFFFFDAD6),
+    tertiary = Brand.Lemon,
+    onTertiary = Color(0xFF3D2F00),
+    tertiaryContainer = Color(0xFF4A3C00),
+    onTertiaryContainer = Color(0xFFFFE9A3),
+    background = Color(0xFF15130E),
+    onBackground = Brand.Cream,
+    surface = Color(0xFF15130E),
+    onSurface = Brand.Cream,
+    surfaceVariant = Color(0xFF2E2A20),
+    onSurfaceVariant = Color(0xFFD3C7AE),
+    surfaceContainerLowest = Color(0xFF0F0D09),
+    surfaceContainerLow = Color(0xFF1B1912),
+    surfaceContainer = Color(0xFF221F17),
+    surfaceContainerHigh = Color(0xFF2B271D),
+    surfaceContainerHighest = Color(0xFF353024),
+    outline = Color(0xFFC9BDA3),
+    outlineVariant = Color(0xFF443E30),
 )
 
 private val AppTypography = Typography().run {
     copy(
-        displaySmall = displaySmall.copy(fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp),
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.25).sp),
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.Bold),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        displaySmall = displaySmall.copy(fontWeight = FontWeight.Black, letterSpacing = (-1).sp),
+        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Black, letterSpacing = (-0.75).sp),
+        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp),
+        titleLarge = titleLarge.copy(fontWeight = FontWeight.Black, letterSpacing = (-0.25).sp),
+        titleMedium = titleMedium.copy(fontWeight = FontWeight.Bold),
+        labelLarge = labelLarge.copy(fontWeight = FontWeight.Bold),
+        labelMedium = labelMedium.copy(fontWeight = FontWeight.Bold),
     )
 }
 
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(24.dp),
 )
 
 @Composable
@@ -107,5 +116,3 @@ fun StiveTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable 
         content = content,
     )
 }
-
-val GradientTitle = TextStyle(brush = Brand.gradient, fontWeight = FontWeight.Black)

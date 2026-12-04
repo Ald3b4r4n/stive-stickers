@@ -173,4 +173,26 @@
     <string name="browser_how_title">Como funciona</string>
     <string name="browser_how_text">Navegue até um GIF e toque em “Capturar GIFs”, ou toque e segure na imagem. O arquivo é baixado só para o seu aparelho.</string>
     <string name="browser_rights">Use apenas conteúdo que você tem direito de usar. GIFs pertencem aos seus autores.</string>
+    <string name="ai_downloading_progress">Baixando o modelo de IA do Google Play Services… %1$d%%</string>
+    <string name="ai_fallback">O modelo do Google não ficou pronto neste aparelho. Usando o recorte offline…</string>
+    <string name="ai_offline_done">Recorte feito com o modelo offline (otimizado para pessoas). Ajuste com a Borracha se precisar.</string>
+    <!-- v1.2: atualização pelo app -->
+    <string name="update_install">Baixar e instalar</string>
+    <string name="update_downloading">Baixando a atualização… %1$d%%</string>
+    <string name="update_downloading_unknown">Baixando a atualização…</string>
+    <string name="update_ready">Pronto! Confirme a instalação na tela do Android. Seus pacotes são mantidos.</string>
+    <string name="update_install_now">Instalar agora</string>
+    <string name="update_permission_text">Para instalar, permita que o Stive Stickers instale apps. Isso só é pedido uma vez.</string>
+    <string name="update_permission_button">Permitir instalação</string>
+    <string name="update_fail_network">Não foi possível baixar a atualização. Verifique a conexão e tente de novo.</string>
+    <string name="update_fail_checksum">O arquivo baixado veio corrompido (o SHA-256 não confere) e foi descartado.</string>
+    <string name="update_fail_package">O arquivo baixado não é uma atualização válida do Stive Stickers.</string>
+    <string name="update_fail_signature">A atualização não tem a mesma assinatura do app instalado e foi descartada.</string>
+    <string name="update_fail_not_newer">Você já está com esta versão ou uma mais nova.</string>
+    <string name="update_retry">Tentar de novo</string>
+    <string name="update_open_github">Abrir no GitHub</string>
+    <string name="update_size">%1$s MB</string>
+    <string name="update_verified">Arquivo conferido (SHA-256 e assinatura)</string>
+    <string name="home_update_banner">Nova versão %1$s disponível</string>
+    <string name="home_update_action">Atualizar</string>
 </resources>

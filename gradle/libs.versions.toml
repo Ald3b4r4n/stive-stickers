@@ -9,6 +9,7 @@ lifecycle = "2.9.4"
 coroutines = "1.9.0"
 exifinterface = "1.4.1"
 mlkitSubjectSegmentation = "16.0.0-beta1"
+mlkitSelfieSegmentation = "16.0.0-beta6"
 junit = "4.13.2"
 media3 = "1.11.1"
 gifdecoder = "5.0.10"
@@ -30,6 +31,7 @@ media3-transformer = { group = "androidx.media3", name = "media3-transformer", v
 media3-effect = { group = "androidx.media3", name = "media3-effect", version.ref = "media3" }
 media3-common = { group = "androidx.media3", name = "media3-common", version.ref = "media3" }
 glide-gifdecoder = { group = "com.github.bumptech.glide", name = "gifdecoder", version.ref = "gifdecoder" }
+mlkit-selfie-segmentation = { group = "com.google.mlkit", name = "segmentation-selfie", version.ref = "mlkitSelfieSegmentation" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

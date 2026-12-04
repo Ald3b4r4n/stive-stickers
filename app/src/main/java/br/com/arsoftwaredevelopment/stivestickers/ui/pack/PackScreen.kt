@@ -83,7 +83,9 @@ import br.com.arsoftwaredevelopment.stivestickers.data.Sticker
 import br.com.arsoftwaredevelopment.stivestickers.data.StickerLimits
 import br.com.arsoftwaredevelopment.stivestickers.data.StickerPack
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.ConfirmDialog
-import br.com.arsoftwaredevelopment.stivestickers.ui.components.GradientButton
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopButton
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.pop
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.popInk
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.PackInfoDialog
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.AnimatedStickerImage
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.StickerImage
@@ -209,7 +211,7 @@ fun PackScreen(
                         color = Color.Transparent,
                         modifier = Modifier.aspectRatio(1f),
                     ) {
-                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).stickerBackground()) {
+                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).stickerBackground().border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))) {
                             val f = PackRepository.stickerFile(pack.id, s.fileName)
                             if (pack.animated) AnimatedStickerImage(f, Modifier.fillMaxSize())
                             else StickerImage(f, Modifier.fillMaxSize())
@@ -308,7 +310,8 @@ private fun PackHeader(pack: StickerPack, added: Boolean, onAddToWhatsApp: () ->
         val info: @Composable (Modifier) -> Unit = { mod ->
             Row(mod, verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(Brand.gradientSoft),
+                    Modifier.padding(end = 3.dp, bottom = 3.dp).size(72.dp)
+                        .pop(Brand.Lemon, popInk(), RoundedCornerShape(18.dp), shadow = 3.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     StickerImage(pack.trayFileName?.let { PackRepository.stickerFile(pack.id, it) }, Modifier.fillMaxSize())
@@ -328,18 +331,24 @@ private fun PackHeader(pack: StickerPack, added: Boolean, onAddToWhatsApp: () ->
         }
         val action: @Composable (Modifier) -> Unit = { mod ->
             Column(mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GradientButton(
+                PopButton(
                     text = stringResource(R.string.add_to_whatsapp),
                     icon = Icons.Rounded.Add,
                     enabled = pack.canSendToWhatsApp,
                     onClick = onAddToWhatsApp,
+                    container = Brand.Mint,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 when {
                     !pack.canSendToWhatsApp -> {
                         LinearProgressIndicator(
                             progress = { pack.stickers.size / StickerLimits.MIN_STICKERS.toFloat() },
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)),
+                            modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50))
+                                .border(1.5.dp, popInk(), RoundedCornerShape(50)),
+                            color = Brand.Mint,
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {},
                         )
                         Text(
                             stringResource(R.string.pack_need_min, pack.stickers.size),
@@ -348,7 +357,7 @@ private fun PackHeader(pack: StickerPack, added: Boolean, onAddToWhatsApp: () ->
                         )
                     }
                     added -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CheckCircle, null, tint = Brand.Lime, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.CheckCircle, null, tint = Brand.Mint, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.size(6.dp))
                         Text(stringResource(R.string.added_to_whatsapp), style = MaterialTheme.typography.bodySmall)
                     }
@@ -356,11 +365,9 @@ private fun PackHeader(pack: StickerPack, added: Boolean, onAddToWhatsApp: () ->
                 }
             }
         }
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        Box(
+            Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 10.dp)
+                .pop(MaterialTheme.colorScheme.surfaceContainerLowest, popInk(), RoundedCornerShape(22.dp)),
         ) {
             if (wide) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -384,22 +391,22 @@ private fun AddTile(enabled: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (enabled) 0.55f else 0.2f),
+        color = if (enabled) Brand.Lemon else MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier
             .aspectRatio(1f)
-            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
+            .border(2.dp, popInk(), RoundedCornerShape(18.dp)),
     ) {
         Column(
             Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+            Icon(Icons.Rounded.Add, null, tint = Brand.Ink, modifier = Modifier.size(32.dp))
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.add_sticker),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = Brand.Ink,
             )
         }
     }

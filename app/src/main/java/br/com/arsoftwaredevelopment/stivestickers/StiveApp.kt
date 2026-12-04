@@ -9,5 +9,7 @@ class StiveApp : Application() {
         super.onCreate()
         PackRepository.init(this)
         BackgroundRemover.prefetchModel(this)
+        // APKs de atualização já instalados (ou abandonados) não ocupam espaço.
+        br.com.arsoftwaredevelopment.stivestickers.update.UpdateInstaller.cleanup(this)
     }
 }

@@ -7,11 +7,11 @@
 **Crie figurinhas para o WhatsApp — paradas, animadas e a partir de GIFs — com recorte por IA, texto e borda. Sem anúncios.**
 **Make WhatsApp stickers — still, animated and from GIFs — with AI cutout, text and outlines. No ads.**
 
-[![Release](https://img.shields.io/github/v/release/Ald3b4r4n/stive-stickers?style=for-the-badge&color=7C3AED)](https://github.com/Ald3b4r4n/stive-stickers/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Ald3b4r4n/stive-stickers/total?style=for-the-badge&color=DB2777)](https://github.com/Ald3b4r4n/stive-stickers/releases)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![License: MIT](https://img.shields.io/badge/License-MIT-F97316?style=for-the-badge)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Ald3b4r4n/stive-stickers?style=for-the-badge&color=FFD23F&labelColor=17150F)](https://github.com/Ald3b4r4n/stive-stickers/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Ald3b4r4n/stive-stickers/total?style=for-the-badge&color=2EC4A0&labelColor=17150F)](https://github.com/Ald3b4r4n/stive-stickers/releases)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.3-FF5D5D?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=17150F)](https://kotlinlang.org)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-5AA9FF?style=for-the-badge&logo=jetpackcompose&logoColor=white&labelColor=17150F)](https://developer.android.com/compose)
+[![License: MIT](https://img.shields.io/badge/License-MIT-FFF8EC?style=for-the-badge&labelColor=17150F)](LICENSE)
 
 [🇧🇷 Português](#-português) · [🇺🇸 English](#-english)
 
@@ -29,7 +29,7 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 
 ### Funcionalidades
 
-- 🤖 **Remover fundo com IA**: o recorte automático roda no próprio aparelho (Google ML Kit Subject Segmentation).
+- 🤖 **Remover fundo com IA**: o recorte automático roda no próprio aparelho (Google ML Kit Subject Segmentation). Se o modelo do Google Play Services não baixar, o app usa um **modelo offline embutido**, otimizado para pessoas.
 - ✂️ **Recorte manual**: Laço (contorne com o dedo), Borracha com tamanho ajustável, Círculo e Quadrado, com **desfazer**.
 - 🖐️ **Gestos**: arraste, aproxime e gire a imagem e o texto com dois dedos.
 - 🔤 **Texto**: 8 cores, tamanho ajustável e contorno automático para ficar legível em qualquer fundo.
@@ -41,7 +41,7 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 - 📦 **Pacotes** estáticos ou animados, de 3 a 30 figurinhas, com ícone gerado automaticamente (dá para escolher outro).
 - ✅ **Envio para WhatsApp e WhatsApp Business**, com aviso quando o pacote já foi adicionado.
 - 📤 **Compartilhar** figurinhas soltas e **receber imagens, vídeos e GIFs** pelo menu "Compartilhar" de outros apps.
-- 🔄 **Verificação de atualizações** pelo GitHub Releases, com histórico de novidades no app.
+- 🔄 **Atualização pelo próprio app**: avisa quando há versão nova, baixa do GitHub, confere o SHA-256 e a assinatura e abre o instalador do Android.
 - 🌗 **Tema claro e escuro** e **layout responsivo** para celulares, dobráveis e tablets.
 - 🌍 Interface em **Português (Brasil)** e **Inglês**.
 
@@ -49,7 +49,8 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 
 1. Baixe o arquivo `StiveStickers-vX.Y.Z.apk` na [última release](https://github.com/Ald3b4r4n/stive-stickers/releases/latest).
 2. Abra o arquivo no celular e permita "instalar apps desconhecidos" quando o Android pedir.
-3. Requisitos: **Android 8.0 (API 26) ou superior**. O recorte por IA precisa do **Google Play Services**. O modelo é baixado automaticamente no primeiro uso.
+3. Requisitos: **Android 8.0 (API 26) ou superior**, processador ARM (todos os celulares). O melhor recorte por IA usa o **Google Play Services** (o modelo é baixado no primeiro uso). Sem ele, o app usa o recorte offline embutido.
+4. Das próximas vezes, atualize por *Sobre → Baixar e instalar*. O Android pede para confirmar a instalação e, só na primeira vez, para permitir que o Stive instale apps.
 
 > As releases são assinadas sempre com a mesma chave, então as novas versões instalam por cima das antigas sem perder seus pacotes.
 
@@ -75,7 +76,7 @@ O WhatsApp só permite criar figurinhas com som **dentro do próprio WhatsApp**:
 |---|---|
 | Linguagem | Kotlin 2.3 |
 | UI | Jetpack Compose + Material 3 (tema próprio, claro/escuro) |
-| IA | Google ML Kit Subject Segmentation (no aparelho) |
+| IA | Google ML Kit Subject Segmentation (Play Services) + Selfie Segmentation (embutido, offline) |
 | Imagem | Android Canvas, WebP (≤ 100 KB, 512×512) e PNG para o ícone (96×96) |
 | Animação | Muxer de WebP animado em Kotlin puro (VP8X/ANIM/ANMF), decodificador de GIF (`gifdecoder`), `MediaMetadataRetriever` |
 | Vídeo | AndroidX Media3 Transformer (corte, recorte quadrado, H.264/AAC) |
@@ -94,7 +95,7 @@ app/src/main/java/br/com/arsoftwaredevelopment/stivestickers/
 ├── animated/                # WebP animado, leitura de vídeo/GIF e exportação com som
 ├── web/                     # download de mídia do navegador de GIFs
 ├── whatsapp/                # ContentProvider e integração com o WhatsApp
-├── update/                  # verificação de versões no GitHub Releases
+├── update/                  # verificação, download, conferência e instalação de atualizações
 └── ui/                      # telas Compose: home, pack, editor, browser, about, theme
 ```
 
@@ -128,7 +129,7 @@ O projeto segue o **[SemVer](https://semver.org/lang/pt-BR/)**:
 .\scripts\release.ps1 -Bump minor   # 1.0.1 -> 1.1.0
 ```
 
-- No app, *Sobre → Verificar atualizações* compara a versão instalada com a última release publicada.
+- No app, a tela inicial avisa quando há versão nova e *Sobre → Baixar e instalar* baixa o APK da release, confere o SHA-256 publicado, o pacote, a versão e a assinatura e abre o instalador do Android.
 
 ### Engenharia reversa
 
@@ -138,8 +139,8 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 
 - Sem anúncios, sem analytics e sem contas.
 - As fotos e os vídeos são processados **no aparelho** e não são enviados para servidores.
-- O app só se conecta à internet para a consulta pública ao GitHub (*Verificar atualizações*) e, no **navegador de GIFs**, aos sites que você mesmo abrir. Os GIFs escolhidos são baixados só para o aparelho.
-- Photos and videos are processed **on the device** and never uploaded. The app only goes online to check GitHub for updates and, in the **GIF browser**, to the sites you open yourself.
+- O app só se conecta à internet para a consulta pública ao GitHub (verificar e baixar atualizações) e, no **navegador de GIFs**, aos sites que você mesmo abrir. Os GIFs escolhidos são baixados só para o aparelho.
+- Photos and videos are processed **on the device** and never uploaded. The app only goes online to check and download updates from GitHub and, in the **GIF browser**, to the sites you open yourself.
 
 ### Roadmap
 
@@ -175,7 +176,7 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 
 ### Features
 
-- 🤖 **AI background removal** that runs on the device (Google ML Kit Subject Segmentation).
+- 🤖 **AI background removal** that runs on the device (Google ML Kit Subject Segmentation). If the Google Play Services model does not download, the app falls back to a **built-in offline model** optimized for people.
 - ✂️ **Manual cutout**: Lasso (trace with your finger), adjustable Eraser, Circle and Square, with **undo**.
 - 🖐️ **Gestures**: drag, pinch and rotate the image and text with two fingers.
 - 🔤 **Text**: 8 colors, adjustable size and an automatic outline for readability on any background.
@@ -187,7 +188,7 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 - 📦 **Static or animated packs** of 3 to 30 stickers, with an auto-generated tray icon (you can pick another one).
 - ✅ **Send to WhatsApp and WhatsApp Business**, with a notice when a pack is already added.
 - 📤 **Share** single stickers and **receive images, videos and GIFs** from other apps' "Share" menu.
-- 🔄 **Update checks** through GitHub Releases, with an in-app changelog.
+- 🔄 **In-app updates**: notifies you of new versions, downloads from GitHub, verifies the SHA-256 and signature and opens the Android installer.
 - 🌗 **Light and dark themes** and a **responsive layout** for phones, foldables and tablets.
 - 🌍 **Portuguese (Brazil)** and **English** UI.
 
@@ -195,7 +196,8 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 
 1. Download `StiveStickers-vX.Y.Z.apk` from the [latest release](https://github.com/Ald3b4r4n/stive-stickers/releases/latest).
 2. Open it on your phone and allow "install unknown apps" when Android asks.
-3. Requirements: **Android 8.0 (API 26)+**. AI cutout needs **Google Play Services**. The model downloads automatically the first time you use it.
+3. Requirements: **Android 8.0 (API 26)+** on an ARM processor (every phone). The best AI cutout uses **Google Play Services** (the model downloads on first use); without it, the built-in offline cutout is used.
+4. Next time, update from *About → Download and install*. Android asks you to confirm and, only the first time, to allow Stive to install apps.
 
 > Releases are always signed with the same key, so new versions install over old ones without losing your packs.
 
@@ -230,7 +232,7 @@ Requirements: JDK 17+ and the Android SDK (platform 37, build-tools 36). Create 
 - **SemVer** in [`version.properties`](version.properties). `versionCode = MAJOR*10000 + MINOR*100 + PATCH`.
 - Changes are tracked in [`CHANGELOG.md`](CHANGELOG.md), which also appears in the app under *About → What's new*.
 - [`scripts/release.ps1`](scripts/release.ps1) bumps the version, runs the tests, builds the signed APK, tags `vX.Y.Z` and publishes the GitHub release with the APK and its SHA-256.
-- In the app, *About → Check for updates* compares the installed version with the latest release.
+- In the app, the home screen shows when a new version is out and *About → Download and install* downloads the release APK, verifies the published SHA-256, package, version and signature and opens the Android installer.
 
 ### Reverse engineering
 

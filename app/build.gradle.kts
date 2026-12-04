@@ -36,6 +36,9 @@ android {
         buildConfigField("String", "GITHUB_REPO", "\"Ald3b4r4n/stive-stickers\"")
         buildConfigField("String", "DEV_SITE", "\"https://www.antoniorafael.com.br/\"")
         buildConfigField("String", "COMPANY_SITE", "\"https://www.arsoftwaredevelopment.com.br/\"")
+        // Só processadores ARM (todos os celulares). O modelo de recorte offline traz
+        // bibliotecas nativas grandes; x86/x86_64 serviriam apenas a emuladores de PC.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     signingConfigs {
@@ -81,6 +84,8 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // Bibliotecas nativas compactadas no APK: download bem menor (são extraídas na instalação).
+        jniLibs.useLegacyPackaging = true
     }
 
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/changelogAssets").get().asFile)
@@ -109,6 +114,7 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.mlkit.subject.segmentation)
+    implementation(libs.mlkit.selfie.segmentation)
     implementation(libs.media3.transformer)
     implementation(libs.media3.effect)
     implementation(libs.media3.common)

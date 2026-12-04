@@ -112,33 +112,6 @@ fun StickerImage(file: File?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun GradientButton(
-    text: String,
-    icon: ImageVector?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    Row(
-        modifier = modifier
-            .height(54.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brand.gradient)
-            .alpha(if (enabled) 1f else 0.45f)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 22.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        if (icon != null) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
-            androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
-        }
-        Text(text, color = Color.White, style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
 fun PackInfoDialog(
     title: String,
     confirmLabel: String,

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="shared" path="shared/" />
+    <!-- APK de atualização baixado pelo próprio app -->
+    <cache-path name="updates" path="updates/" />
 </paths>

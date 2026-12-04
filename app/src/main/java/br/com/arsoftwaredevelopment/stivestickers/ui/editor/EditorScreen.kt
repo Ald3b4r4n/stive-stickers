@@ -1,5 +1,6 @@
 package br.com.arsoftwaredevelopment.stivestickers.ui.editor
 
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopIconBlock
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Path
@@ -113,7 +114,7 @@ import br.com.arsoftwaredevelopment.stivestickers.image.ImageUtils
 import br.com.arsoftwaredevelopment.stivestickers.image.StickerRenderer
 import br.com.arsoftwaredevelopment.stivestickers.image.StickerSpec
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.ConfirmDialog
-import br.com.arsoftwaredevelopment.stivestickers.ui.components.GradientButton
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopButton
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.stickerBackground
 import br.com.arsoftwaredevelopment.stivestickers.ui.theme.Brand
 import kotlinx.coroutines.Dispatchers
@@ -161,6 +162,10 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
     val msgAiDownloading = stringResource(R.string.ai_downloading)
     val msgAiFailed = stringResource(R.string.ai_failed)
     val msgAiNothing = stringResource(R.string.ai_nothing)
+    val msgAiProgressFmt = stringResource(R.string.ai_downloading_progress)
+    val msgAiFallback = stringResource(R.string.ai_fallback)
+    val msgAiOfflineDone = stringResource(R.string.ai_offline_done)
+    var aiJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val msgEmpty = stringResource(R.string.empty_cutout)
     val msgSaving = stringResource(R.string.saving)
     val msgSaved = stringResource(R.string.sticker_saved)
@@ -211,12 +216,25 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
             CutMode.ORIGINAL -> { pushUndo(); working = src.copy(Bitmap.Config.ARGB_8888, true); revision++ }
             CutMode.CIRCLE -> { pushUndo(); working = ImageUtils.circleMask(cur); revision++ }
             CutMode.SQUARE -> { pushUndo(); working = ImageUtils.squareMask(cur); revision++ }
-            CutMode.AUTO -> scope.launch {
+            CutMode.AUTO -> aiJob = scope.launch {
                 busy = msgAiProcessing
-                val result = BackgroundRemover.removeBackground(context, src) { busy = msgAiDownloading }
-                busy = null
+                val result = try {
+                    BackgroundRemover.removeBackground(context, src) { status ->
+                        busy = when (status) {
+                            is BackgroundRemover.Status.Downloading ->
+                                status.percent?.let { msgAiProgressFmt.format(it) } ?: msgAiDownloading
+                            BackgroundRemover.Status.Fallback -> msgAiFallback
+                        }
+                    }
+                } finally {
+                    busy = null
+                    aiJob = null
+                }
                 when (result) {
-                    is BackgroundRemover.Result.Success -> { pushUndo(); working = result.bitmap; revision++ }
+                    is BackgroundRemover.Result.Success -> {
+                        pushUndo(); working = result.bitmap; revision++
+                        if (result.engine == BackgroundRemover.Engine.SELFIE) toast(msgAiOfflineDone)
+                    }
                     BackgroundRemover.Result.NothingFound -> toast(msgAiNothing)
                     is BackgroundRemover.Result.Failure -> { toast(msgAiFailed); mode = CutMode.LASSO }
                 }
@@ -262,7 +280,7 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
 
     BackHandler {
         when {
-            busy != null -> Unit
+            busy != null -> aiJob?.cancel()
             step == 1 -> step = 0
             source != null -> confirmDiscard = true
             else -> onClose()
@@ -389,6 +407,11 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
                         ) {
                             CircularProgressIndicator()
                             if (msg.isNotEmpty()) Text(msg, textAlign = TextAlign.Center)
+                            if (aiJob != null) {
+                                androidx.compose.material3.TextButton(onClick = { aiJob?.cancel() }) {
+                                    Text(stringResource(R.string.cancel))
+                                }
+                            }
                         }
                     }
                 }
@@ -583,7 +606,7 @@ private fun CutoutControls(
                     Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.reset))
                 }
-                GradientButton(
+                PopButton(
                     text = stringResource(R.string.next),
                     icon = Icons.AutoMirrored.Rounded.ArrowForward,
                     onClick = onNext,
@@ -607,7 +630,7 @@ private fun ModeChip(
         selected = m == current,
         onClick = { onMode(m) },
         label = { Text(stringResource(label)) },
-        leadingIcon = { Icon(icon, null, Modifier.size(18.dp), tint = if (highlight) Brand.Pink else LocalContentColorFallback()) },
+        leadingIcon = { Icon(icon, null, Modifier.size(18.dp), tint = if (highlight) Brand.Coral else LocalContentColorFallback()) },
         shape = RoundedCornerShape(14.dp),
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -625,14 +648,11 @@ internal fun EmptyPicker(onPick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            Modifier.size(120.dp).clip(CircleShape).background(Brand.gradientSoft),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.InsertPhoto, null, Modifier.size(54.dp), tint = MaterialTheme.colorScheme.primary) }
+        PopIconBlock(Icons.Rounded.InsertPhoto, fill = Brand.Lemon, size = 120.dp)
         Spacer(Modifier.height(18.dp))
         Text(stringResource(R.string.pick_image_hint), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(18.dp))
-        GradientButton(stringResource(R.string.pick_image), Icons.Rounded.InsertPhoto, onPick)
+        PopButton(stringResource(R.string.pick_image), Icons.Rounded.InsertPhoto, onPick)
     }
 }
 
@@ -763,7 +783,7 @@ private fun EditControls(
                 SectionTitle(stringResource(R.string.emoji))
                 EmojiPicker(selected = emojis, onChange = onEmojis)
             }
-            GradientButton(
+            PopButton(
                 text = stringResource(R.string.save_sticker),
                 icon = Icons.Rounded.Check,
                 onClick = onSave,

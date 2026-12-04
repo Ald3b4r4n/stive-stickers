@@ -68,7 +68,11 @@ import br.com.arsoftwaredevelopment.stivestickers.BuildConfig
 import br.com.arsoftwaredevelopment.stivestickers.R
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.openUrl
 import br.com.arsoftwaredevelopment.stivestickers.ui.theme.Brand
-import br.com.arsoftwaredevelopment.stivestickers.ui.theme.GradientTitle
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopButton
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.Wordmark
+import androidx.compose.material.icons.rounded.Refresh
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.pop
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.popInk
 import br.com.arsoftwaredevelopment.stivestickers.update.UpdateChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -85,7 +89,10 @@ private sealed interface CheckState {
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var check by remember { mutableStateOf<CheckState>(CheckState.Idle) }
+    // Reaproveita a verificação automática feita na tela inicial.
+    var check by remember {
+        mutableStateOf<CheckState>(UpdateChecker.latest.value?.let { CheckState.Done(it) } ?: CheckState.Idle)
+    }
     var showChangelog by remember { mutableStateOf(false) }
     val changelog by produceState("") {
         value = withContext(Dispatchers.IO) {
@@ -122,25 +129,28 @@ fun AboutScreen(onBack: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(Modifier.size(104.dp).clip(RoundedCornerShape(30.dp))) {
+                    Box(
+                        Modifier.padding(end = 5.dp, bottom = 5.dp).size(104.dp)
+                            .pop(Brand.Lemon, popInk(), RoundedCornerShape(28.dp), shadow = 5.dp),
+                    ) {
                         Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.fillMaxSize())
                         Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
                     }
-                    Text(
-                        stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineMedium.merge(GradientTitle),
-                    )
+                    Wordmark(stringResource(R.string.app_name), MaterialTheme.typography.headlineMedium)
                     Text(
                         stringResource(R.string.about_tagline),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
-                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
+                    Surface(
+                        shape = RoundedCornerShape(50), color = Brand.Mint,
+                        border = BorderStroke(1.5.dp, popInk()),
+                    ) {
                         Text(
                             stringResource(R.string.version_label, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = Brand.Ink,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                         )
                     }
@@ -173,22 +183,17 @@ fun AboutScreen(onBack: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     val available = (check as? CheckState.Done)?.status as? UpdateChecker.Status.Available
                     if (available != null) {
-                        FilledTonalButton(
-                            onClick = { openUrl(context, available.release.apkUrl ?: available.release.pageUrl) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(Icons.Rounded.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.download))
-                        }
+                        UpdatePanel(available.release)
                     } else {
-                        FilledTonalButton(
+                        PopButton(
+                            stringResource(R.string.check_updates), Icons.Rounded.Refresh,
                             enabled = check != CheckState.Checking,
                             onClick = {
                                 check = CheckState.Checking
                                 scope.launch { check = CheckState.Done(UpdateChecker.check()) }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text(stringResource(R.string.check_updates)) }
+                        )
                     }
                     if (changelog.isNotBlank()) {
                         TextButton(onClick = { showChangelog = !showChangelog }) {
@@ -204,9 +209,10 @@ fun AboutScreen(onBack: () -> Unit) {
                 AboutCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            Modifier.size(56.dp).clip(CircleShape).background(Brand.gradient),
+                            Modifier.padding(end = 3.dp, bottom = 3.dp).size(56.dp)
+                                .pop(Brand.Coral, popInk(), CircleShape, shadow = 3.dp),
                             contentAlignment = Alignment.Center,
-                        ) { Text("AR", color = Color.White, style = MaterialTheme.typography.titleLarge) }
+                        ) { Text("AR", color = Brand.Ink, style = MaterialTheme.typography.titleLarge) }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.developer), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
@@ -241,7 +247,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     LinkRow(Icons.Rounded.Code, stringResource(R.string.source_code)) { openUrl(context, repoUrl) }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     Row(verticalAlignment = Alignment.Top) {
-                        Icon(Icons.Rounded.Shield, null, tint = Brand.Lime, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Rounded.Shield, null, tint = Brand.Mint, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleSmall)
@@ -264,11 +270,9 @@ fun AboutScreen(onBack: () -> Unit) {
 
 @Composable
 private fun AboutCard(content: @Composable () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(26.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxWidth(),
+    Box(
+        Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)
+            .pop(MaterialTheme.colorScheme.surfaceContainerLowest, popInk(), RoundedCornerShape(22.dp)),
     ) {
         Column(Modifier.padding(18.dp)) { content() }
     }
@@ -277,9 +281,10 @@ private fun AboutCard(content: @Composable () -> Unit) {
 @Composable
 private fun CardIcon(icon: ImageVector) {
     Box(
-        Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Brand.gradientSoft),
+        Modifier.padding(end = 3.dp, bottom = 3.dp).size(56.dp)
+            .pop(Brand.Sky, popInk(), RoundedCornerShape(16.dp), shadow = 3.dp),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) }
+    ) { Icon(icon, null, tint = Brand.Ink) }
 }
 
 @Composable

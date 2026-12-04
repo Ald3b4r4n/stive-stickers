@@ -4,6 +4,8 @@
 
     <!-- Verificar novas versões no GitHub Releases e navegador interno de GIFs. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Abrir o instalador do Android com a atualização baixada do GitHub Releases. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Só no Android 9 ou anterior: salvar o vídeo exportado na galeria. -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"

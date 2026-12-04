@@ -1,5 +1,6 @@
 package br.com.arsoftwaredevelopment.stivestickers.ui.editor
 
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopIconBlock
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -87,7 +88,7 @@ import br.com.arsoftwaredevelopment.stivestickers.data.PackRepository
 import br.com.arsoftwaredevelopment.stivestickers.image.StickerSpec
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.AnimatedStickerImage
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.ConfirmDialog
-import br.com.arsoftwaredevelopment.stivestickers.ui.components.GradientButton
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopButton
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.stickerBackground
 import br.com.arsoftwaredevelopment.stivestickers.ui.theme.Brand
 import br.com.arsoftwaredevelopment.stivestickers.whatsapp.WhatsAppHelper
@@ -316,13 +317,14 @@ fun AnimatedEditorScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Box(Modifier.size(120.dp).clip(CircleShape).background(Brand.gradientSoft), contentAlignment = Alignment.Center) {
-                        Icon(if (soundMode) Icons.Rounded.GraphicEq else Icons.Rounded.Movie, null, Modifier.size(54.dp), tint = MaterialTheme.colorScheme.primary)
-                    }
+                    PopIconBlock(
+                        if (soundMode) Icons.Rounded.GraphicEq else Icons.Rounded.Movie,
+                        fill = if (soundMode) Brand.Mint else Brand.Sky, size = 120.dp,
+                    )
                     Spacer(Modifier.height(18.dp))
                     Text(stringResource(if (soundMode) R.string.sound_pick_hint else R.string.anim_pick_hint), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(18.dp))
-                    GradientButton(stringResource(R.string.anim_pick), Icons.Rounded.VideoLibrary, ::pick)
+                    PopButton(stringResource(R.string.anim_pick), Icons.Rounded.VideoLibrary, ::pick)
                 }
             } else {
                 val stageSize = if (wide) min(maxWidth.value - 420f, maxHeight.value - 32f).dp
@@ -405,7 +407,7 @@ fun AnimatedEditorScreen(
                                     }
                                     // Remoção de fundo
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Rounded.AutoFixHigh, null, tint = Brand.Pink, modifier = Modifier.size(20.dp))
+                                        Icon(Icons.Rounded.AutoFixHigh, null, tint = Brand.Coral, modifier = Modifier.size(20.dp))
                                         Spacer(Modifier.width(8.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(stringResource(R.string.mode_auto), style = MaterialTheme.typography.titleSmall)
@@ -443,7 +445,7 @@ fun AnimatedEditorScreen(
                                     EmojiPicker(selected = emojis, onChange = { emojis = it })
                                 }
                             }
-                            GradientButton(
+                            PopButton(
                                 text = stringResource(if (soundMode) R.string.sound_export else R.string.anim_generate),
                                 icon = if (soundMode) Icons.Rounded.GraphicEq else Icons.Rounded.Movie,
                                 onClick = { if (soundMode) exportSound() else generate() },

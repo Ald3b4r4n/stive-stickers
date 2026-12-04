@@ -18,6 +18,9 @@ object UpdateChecker {
         val pageUrl: String,
         val apkUrl: String?,
         val notes: String,
+        /** Arquivo .sha256 publicado junto do APK (para conferir o download). */
+        val sha256Url: String? = null,
+        val apkSize: Long = 0,
     )
 
     sealed interface Status {
@@ -26,6 +29,9 @@ object UpdateChecker {
         data class Error(val error: Throwable) : Status
     }
 
+    /** Último resultado conhecido (compartilhado entre a tela inicial e a tela Sobre). */
+    val latest = kotlinx.coroutines.flow.MutableStateFlow<Status?>(null)
+
     suspend fun check(currentVersion: String = BuildConfig.VERSION_NAME): Status = withContext(Dispatchers.IO) {
         try {
             val release = fetchLatest()
@@ -33,7 +39,7 @@ object UpdateChecker {
         } catch (t: Throwable) {
             Status.Error(t)
         }
-    }
+    }.also { if (it !is Status.Error || latest.value == null) latest.value = it }
 
     private fun fetchLatest(): Release {
         val conn = URL("https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases/latest")
@@ -47,11 +53,17 @@ object UpdateChecker {
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val assets = json.optJSONArray("assets")
             var apk: String? = null
+            var sha: String? = null
+            var size = 0L
             if (assets != null) {
                 for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i)
-                    if (a.optString("name").endsWith(".apk")) {
-                        apk = a.optString("browser_download_url"); break
+                    val name = a.optString("name")
+                    when {
+                        name.endsWith(".apk") && apk == null -> {
+                            apk = a.optString("browser_download_url"); size = a.optLong("size")
+                        }
+                        name.endsWith(".apk.sha256") -> sha = a.optString("browser_download_url")
                     }
                 }
             }
@@ -60,6 +72,8 @@ object UpdateChecker {
                 pageUrl = json.optString("html_url"),
                 apkUrl = apk,
                 notes = json.optString("body"),
+                sha256Url = sha,
+                apkSize = size,
             )
         } finally {
             conn.disconnect()

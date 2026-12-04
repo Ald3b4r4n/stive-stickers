@@ -161,4 +161,26 @@
     <string name="browser_how_title">How it works</string>
     <string name="browser_how_text">Browse to a GIF and tap “Grab GIFs”, or touch and hold the image. The file is downloaded to your device only.</string>
     <string name="browser_rights">Only use content you have the right to use. GIFs belong to their creators.</string>
+    <string name="ai_downloading_progress">Downloading the AI model from Google Play Services… %1$d%%</string>
+    <string name="ai_fallback">The Google model is not ready on this device. Using the offline cutout…</string>
+    <string name="ai_offline_done">Cut out with the offline model (optimized for people). Touch it up with the Eraser if needed.</string>
+    <!-- v1.2: in-app update -->
+    <string name="update_install">Download and install</string>
+    <string name="update_downloading">Downloading the update… %1$d%%</string>
+    <string name="update_downloading_unknown">Downloading the update…</string>
+    <string name="update_ready">Done! Confirm the installation on the Android screen. Your packs are kept.</string>
+    <string name="update_install_now">Install now</string>
+    <string name="update_permission_text">To install, allow Stive Stickers to install apps. You are only asked once.</string>
+    <string name="update_permission_button">Allow installation</string>
+    <string name="update_fail_network">Could not download the update. Check your connection and try again.</string>
+    <string name="update_fail_checksum">The downloaded file was corrupted (SHA-256 mismatch) and was discarded.</string>
+    <string name="update_fail_package">The downloaded file is not a valid Stive Stickers update.</string>
+    <string name="update_fail_signature">The update is not signed with the same key as the installed app and was discarded.</string>
+    <string name="update_fail_not_newer">You already have this version or a newer one.</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_open_github">Open on GitHub</string>
+    <string name="update_size">%1$s MB</string>
+    <string name="update_verified">File verified (SHA-256 and signature)</string>
+    <string name="home_update_banner">New version %1$s available</string>
+    <string name="home_update_action">Update</string>
 </resources>

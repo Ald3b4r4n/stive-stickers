@@ -3,6 +3,21 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.2.0] - 2026-12-04
+
+### Adicionado
+- **Atualização pelo próprio app**: em *Sobre*, "Baixar e instalar" baixa a nova versão do GitHub com barra de progresso, confere o SHA-256, o pacote, a versão e a assinatura e abre o instalador do Android. Na primeira vez, o app leva à tela para permitir a instalação.
+- Aviso de nova versão na tela inicial (verificação automática, no máximo a cada 6 horas).
+- **Recorte offline embutido** (ML Kit Selfie Segmentation): quando o modelo do Google Play Services não baixa no aparelho, a remoção de fundo usa um modelo que já vem no APK, otimizado para pessoas.
+
+### Corrigido
+- **Remover fundo (IA)** ficava preso em "Baixando o modelo de IA…" em alguns aparelhos. Agora o download mostra o progresso real, desiste se ficar parado e cai no recorte offline. Também dá para cancelar.
+
+### Alterado
+- **Nova identidade visual**: estilo "álbum de figurinhas" com papel creme, contornos pretos grossos, sombras chapadas e cores lisas (amarelo-limão, menta, coral e azul), sem degradês.
+- **Novo ícone**: figurinha branca piscando, com o canto descolando, sobre fundo amarelo-limão. Inclui ícone monocromático para os ícones temáticos do Android 13+.
+- APK só para processadores ARM (todos os celulares) e com bibliotecas nativas compactadas, para um download menor.
+
 ## [1.1.0] - 2026-12-04
 
 ### Adicionado
