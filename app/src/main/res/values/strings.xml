@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Stive Stickers</string>
+
+    <!-- Geral -->
+    <string name="cancel">Cancelar</string>
+    <string name="create">Criar</string>
+    <string name="save">Salvar</string>
+    <string name="delete">Excluir</string>
+    <string name="back">Voltar</string>
+    <string name="next">Próximo</string>
+    <string name="share">Compartilhar</string>
+    <string name="about">Sobre</string>
+
+    <!-- Início -->
+    <string name="home_title">Seus pacotes</string>
+    <string name="home_hero_title">Crie figurinhas incríveis</string>
+    <string name="home_hero_subtitle">Recorte fotos com IA, adicione texto e borda e mande direto para o WhatsApp.</string>
+    <string name="new_pack">Novo pacote</string>
+    <string name="empty_title">Nenhum pacote ainda</string>
+    <string name="empty_subtitle">Crie seu primeiro pacote e comece a fazer figurinhas.</string>
+    <string name="pick_pack_title">Adicionar a qual pacote?</string>
+    <plurals name="stickers_count">
+        <item quantity="one">%d figurinha</item>
+        <item quantity="many">%d figurinhas</item>
+        <item quantity="other">%d figurinhas</item>
+    </plurals>
+
+    <!-- Pacote -->
+    <string name="pack_name">Nome do pacote</string>
+    <string name="pack_author">Autor</string>
+    <string name="edit_pack">Editar pacote</string>
+    <string name="delete_pack_confirm">Excluir o pacote \"%1$s\"? Isso não pode ser desfeito.</string>
+    <string name="delete_sticker_confirm">Excluir esta figurinha?</string>
+    <string name="add_to_whatsapp">Adicionar ao WhatsApp</string>
+    <string name="added_to_whatsapp">Este pacote já está no WhatsApp</string>
+    <string name="add_sticker">Nova figurinha</string>
+    <string name="pack_need_min">Adicione pelo menos 3 figurinhas para enviar ao WhatsApp (%1$d/3).</string>
+    <string name="pack_full">Limite de 30 figurinhas atingido.</string>
+    <string name="whatsapp_not_installed">WhatsApp não encontrado neste aparelho.</string>
+    <string name="choose_whatsapp">Adicionar em qual WhatsApp?</string>
+    <string name="whatsapp" translatable="false">WhatsApp</string>
+    <string name="whatsapp_business" translatable="false">WhatsApp Business</string>
+    <string name="whatsapp_add_failed">O WhatsApp recusou o pacote: %1$s</string>
+    <string name="whatsapp_add_cancelled">Adição cancelada.</string>
+    <string name="whatsapp_added_ok">Pacote enviado ao WhatsApp!</string>
+    <string name="set_as_tray">Usar como ícone</string>
+
+    <!-- Editor -->
+    <string name="editor_title">Criar figurinha</string>
+    <string name="step_cutout">Passo 1 de 2 · Recorte</string>
+    <string name="step_edit">Passo 2 de 2 · Edição</string>
+    <string name="pick_image">Escolher imagem</string>
+    <string name="pick_image_hint">Escolha uma foto da galeria para começar.</string>
+    <string name="mode_original">Original</string>
+    <string name="mode_auto">Remover fundo (IA)</string>
+    <string name="mode_lasso">Laço</string>
+    <string name="mode_circle">Círculo</string>
+    <string name="mode_square">Quadrado</string>
+    <string name="mode_eraser">Borracha</string>
+    <string name="lasso_hint">Contorne com o dedo a área que deseja manter.</string>
+    <string name="eraser_hint">Passe o dedo sobre o que deseja apagar.</string>
+    <string name="brush_size">Tamanho do pincel</string>
+    <string name="undo">Desfazer</string>
+    <string name="reset">Recomeçar</string>
+    <string name="ai_processing">Removendo o fundo…</string>
+    <string name="ai_downloading">Baixando o modelo de IA do Google Play Services. Isso acontece só na primeira vez…</string>
+    <string name="ai_failed">Não foi possível remover o fundo automaticamente. Use o Laço ou a Borracha.</string>
+    <string name="ai_nothing">Nenhum objeto foi detectado na imagem.</string>
+    <string name="move_image">Imagem</string>
+    <string name="move_text">Texto</string>
+    <string name="gesture_hint">Arraste, faça pinça e gire com dois dedos para ajustar o item selecionado.</string>
+    <string name="add_text">Adicionar texto</string>
+    <string name="edit_text">Editar texto</string>
+    <string name="text_hint">Digite o texto</string>
+    <string name="text_size">Tamanho do texto</string>
+    <string name="remove_text">Remover texto</string>
+    <string name="outline">Borda</string>
+    <string name="outline_width">Espessura da borda</string>
+    <string name="emoji">Emojis (usados na busca do WhatsApp)</string>
+    <string name="save_sticker">Salvar figurinha</string>
+    <string name="saving">Salvando…</string>
+    <string name="sticker_saved">Figurinha salva!</string>
+    <string name="image_load_failed">Não foi possível abrir a imagem.</string>
+    <string name="discard_title">Descartar esta figurinha?</string>
+    <string name="discard">Descartar</string>
+    <string name="empty_cutout">O recorte ficou vazio. Tente novamente.</string>
+
+    <!-- Sobre -->
+    <string name="about_title">Sobre</string>
+    <string name="about_tagline">Figurinhas para WhatsApp, feitas por você.</string>
+    <string name="version_label">Versão %1$s (build %2$d)</string>
+    <string name="check_updates">Verificar atualizações</string>
+    <string name="checking">Verificando…</string>
+    <string name="up_to_date">Você está na versão mais recente.</string>
+    <string name="update_available">Nova versão disponível: %1$s</string>
+    <string name="download">Baixar atualização</string>
+    <string name="update_error">Não foi possível verificar agora. Tente novamente mais tarde.</string>
+    <string name="whats_new">Novidades da versão</string>
+    <string name="developer">Desenvolvedor</string>
+    <string name="dev_name" translatable="false">Antônio Rafael</string>
+    <string name="dev_role">Desenvolvedor Full Stack</string>
+    <string name="dev_bio">Criador do Stive Stickers. Desenvolve sistemas web, aplicativos e automações com foco em experiência do usuário e código limpo.</string>
+    <string name="company">Empresa</string>
+    <string name="company_name" translatable="false">AR Software Development</string>
+    <string name="company_tagline">Software house premium para sistemas web, apps, automações e MVPs.</string>
+    <string name="source_code">Código-fonte no GitHub</string>
+    <string name="privacy_title">Privacidade</string>
+    <string name="privacy_text">Sem anúncios e sem rastreamento. Suas fotos são processadas no próprio aparelho e nunca são enviadas a servidores.</string>
+    <string name="license">Licença MIT</string>
+    <string name="made_with">Feito com Kotlin e Jetpack Compose</string>
+</resources>

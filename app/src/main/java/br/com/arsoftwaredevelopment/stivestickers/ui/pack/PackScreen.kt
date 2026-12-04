@@ -1,0 +1,436 @@
+package br.com.arsoftwaredevelopment.stivestickers.ui.pack
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.arsoftwaredevelopment.stivestickers.BuildConfig
+import br.com.arsoftwaredevelopment.stivestickers.R
+import br.com.arsoftwaredevelopment.stivestickers.data.PackRepository
+import br.com.arsoftwaredevelopment.stivestickers.data.Sticker
+import br.com.arsoftwaredevelopment.stivestickers.data.StickerLimits
+import br.com.arsoftwaredevelopment.stivestickers.data.StickerPack
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.ConfirmDialog
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.GradientButton
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PackInfoDialog
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.StickerImage
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.stickerBackground
+import br.com.arsoftwaredevelopment.stivestickers.ui.editor.EmojiPicker
+import br.com.arsoftwaredevelopment.stivestickers.ui.theme.Brand
+import br.com.arsoftwaredevelopment.stivestickers.whatsapp.WhatsAppHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PackScreen(packId: String, onBack: () -> Unit, onNewSticker: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val packs by PackRepository.packs.collectAsStateWithLifecycle()
+    val pack = packs.firstOrNull { it.id == packId }
+    val snackbar = remember { SnackbarHostState() }
+
+    var showEdit by remember { mutableStateOf(false) }
+    var showDelete by remember { mutableStateOf(false) }
+    var chooseWhatsApp by remember { mutableStateOf<List<String>?>(null) }
+    var selected by remember { mutableStateOf<Sticker?>(null) }
+    var refreshTick by remember { mutableIntStateOf(0) }
+    var addedToWhatsApp by remember { mutableStateOf(false) }
+
+    val msgOk = stringResource(R.string.whatsapp_added_ok)
+    val msgCancel = stringResource(R.string.whatsapp_add_cancelled)
+    val msgFailFmt = stringResource(R.string.whatsapp_add_failed)
+    val msgNotInstalled = stringResource(R.string.whatsapp_not_installed)
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        refreshTick++
+        scope.launch {
+            when (result.resultCode) {
+                Activity.RESULT_OK -> snackbar.showSnackbar(msgOk)
+                else -> {
+                    val err = result.data?.getStringExtra(WhatsAppHelper.EXTRA_VALIDATION_ERROR)
+                    snackbar.showSnackbar(if (err != null) msgFailFmt.format(err) else msgCancel)
+                }
+            }
+        }
+    }
+
+    LifecycleResumeEffect(packId) {
+        refreshTick++
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(packId, refreshTick, pack?.imageDataVersion) {
+        addedToWhatsApp = withContext(Dispatchers.IO) { WhatsAppHelper.isPackAddedAnywhere(context, packId) }
+    }
+
+    if (pack == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
+
+    fun launchAdd(pkg: String) {
+        runCatching { launcher.launch(WhatsAppHelper.buildAddIntent(pack, pkg)) }
+            .onFailure { scope.launch { snackbar.showSnackbar(msgNotInstalled) } }
+    }
+
+    fun addToWhatsApp() {
+        val apps = WhatsAppHelper.installedApps(context)
+        when (apps.size) {
+            0 -> scope.launch { snackbar.showSnackbar(msgNotInstalled) }
+            1 -> launchAdd(apps.first())
+            else -> chooseWhatsApp = apps
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(pack.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+                },
+                actions = {
+                    IconButton(onClick = { showEdit = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit_pack)) }
+                    IconButton(onClick = { showDelete = true }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 104.dp),
+                modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    PackHeader(
+                        pack = pack,
+                        added = addedToWhatsApp,
+                        onAddToWhatsApp = ::addToWhatsApp,
+                    )
+                }
+                item {
+                    AddTile(enabled = !pack.isFull, onClick = onNewSticker)
+                }
+                items(pack.stickers, key = { it.fileName }) { s ->
+                    Surface(
+                        onClick = { selected = s },
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color.Transparent,
+                        modifier = Modifier.aspectRatio(1f),
+                    ) {
+                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).stickerBackground()) {
+                            StickerImage(PackRepository.stickerFile(pack.id, s.fileName), Modifier.fillMaxSize())
+                            if (s.emojis.isNotEmpty()) {
+                                Text(
+                                    s.emojis.first(),
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showEdit) {
+        PackInfoDialog(
+            title = stringResource(R.string.edit_pack),
+            confirmLabel = stringResource(R.string.save),
+            initialName = pack.name,
+            initialPublisher = pack.publisher,
+            onDismiss = { showEdit = false },
+            onConfirm = { n, p -> PackRepository.updatePackInfo(pack.id, n, p); showEdit = false },
+        )
+    }
+    if (showDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.delete),
+            message = stringResource(R.string.delete_pack_confirm, pack.name),
+            confirmLabel = stringResource(R.string.delete),
+            onDismiss = { showDelete = false },
+            onConfirm = { showDelete = false; PackRepository.deletePack(pack.id); onBack() },
+        )
+    }
+    chooseWhatsApp?.let { apps ->
+        AlertDialog(
+            onDismissRequest = { chooseWhatsApp = null },
+            title = { Text(stringResource(R.string.choose_whatsapp)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    apps.forEach { pkg ->
+                        OutlinedButton(
+                            onClick = { chooseWhatsApp = null; launchAdd(pkg) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(if (pkg == WhatsAppHelper.BUSINESS) R.string.whatsapp_business else R.string.whatsapp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { chooseWhatsApp = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    selected?.let { s ->
+        StickerSheet(
+            pack = pack,
+            sticker = pack.stickers.firstOrNull { it.fileName == s.fileName } ?: s,
+            onDismiss = { selected = null },
+        )
+    }
+}
+
+@Composable
+private fun PackHeader(pack: StickerPack, added: Boolean, onAddToWhatsApp: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wide = maxWidth > 640.dp
+        val info: @Composable (Modifier) -> Unit = { mod ->
+            Row(mod, verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(Brand.gradientSoft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    StickerImage(pack.trayFileName?.let { PackRepository.stickerFile(pack.id, it) }, Modifier.fillMaxSize())
+                }
+                Spacer(Modifier.size(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(pack.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(pack.publisher, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "${pack.stickers.size}/${StickerLimits.MAX_STICKERS} · " +
+                            pluralStringResource(R.plurals.stickers_count, pack.stickers.size, pack.stickers.size),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+        val action: @Composable (Modifier) -> Unit = { mod ->
+            Column(mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GradientButton(
+                    text = stringResource(R.string.add_to_whatsapp),
+                    icon = Icons.Rounded.Add,
+                    enabled = pack.canSendToWhatsApp,
+                    onClick = onAddToWhatsApp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                when {
+                    !pack.canSendToWhatsApp -> {
+                        LinearProgressIndicator(
+                            progress = { pack.stickers.size / StickerLimits.MIN_STICKERS.toFloat() },
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)),
+                        )
+                        Text(
+                            stringResource(R.string.pack_need_min, pack.stickers.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    added -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.CheckCircle, null, tint = Brand.Lime, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text(stringResource(R.string.added_to_whatsapp), style = MaterialTheme.typography.bodySmall)
+                    }
+                    pack.isFull -> Text(stringResource(R.string.pack_full), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        Surface(
+            shape = RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        ) {
+            if (wide) {
+                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    info(Modifier.weight(1f))
+                    Spacer(Modifier.size(18.dp))
+                    action(Modifier.widthIn(max = 340.dp).weight(0.8f))
+                }
+            } else {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    info(Modifier.fillMaxWidth())
+                    action(Modifier.fillMaxWidth())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddTile(enabled: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (enabled) 0.55f else 0.2f),
+        modifier = Modifier
+            .aspectRatio(1f)
+            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
+    ) {
+        Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.add_sticker),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StickerSheet(pack: StickerPack, sticker: Sticker, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var confirmDelete by remember { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            StickerImage(
+                PackRepository.stickerFile(pack.id, sticker.fileName),
+                Modifier.size(200.dp).clip(RoundedCornerShape(24.dp)).stickerBackground(),
+            )
+            Text(stringResource(R.string.emoji), style = MaterialTheme.typography.labelLarge)
+            EmojiPicker(
+                selected = sticker.emojis,
+                onChange = { PackRepository.updateEmojis(pack.id, sticker.fileName, it) },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { shareSticker(context, pack, sticker) }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Rounded.Share, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                    Text(stringResource(R.string.share), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = { PackRepository.setTrayFromSticker(pack.id, sticker.fileName); onDismiss() },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Rounded.Image, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                    Text(stringResource(R.string.set_as_tray), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            FilterChip(
+                selected = false,
+                onClick = { confirmDelete = true },
+                label = { Text(stringResource(R.string.delete)) },
+                leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error) },
+            )
+        }
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.delete_sticker_confirm),
+            message = null,
+            confirmLabel = stringResource(R.string.delete),
+            onDismiss = { confirmDelete = false },
+            onConfirm = {
+                confirmDelete = false
+                PackRepository.deleteSticker(pack.id, sticker.fileName)
+                onDismiss()
+            },
+        )
+    }
+}
+
+private fun shareSticker(context: Context, pack: StickerPack, sticker: Sticker) {
+    runCatching {
+        val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+        val out = File(dir, sticker.fileName)
+        PackRepository.stickerFile(pack.id, sticker.fileName).copyTo(out, overwrite = true)
+        val uri = FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.files", out)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "image/webp"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(send, context.getString(R.string.share)))
+    }
+}
