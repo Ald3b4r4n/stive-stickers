@@ -41,8 +41,8 @@
     <string name="editor_title">Create sticker</string>
     <string name="step_cutout">Step 1 of 2 · Cut out</string>
     <string name="step_edit">Step 2 of 2 · Edit</string>
-    <string name="pick_image">Choose image</string>
-    <string name="pick_image_hint">Pick a photo from your gallery to start.</string>
+    <string name="pick_image">Choose photo or video</string>
+    <string name="pick_image_hint">Pick a photo or a video (MP4) from your gallery to start.</string>
     <string name="mode_original">Original</string>
     <string name="mode_auto">Remove background (AI)</string>
     <string name="mode_lasso">Lasso</string>
@@ -106,6 +106,12 @@
     <string name="home_search_gifs">Search GIFs</string>
     <string name="home_sound_sticker">Sticker with sound</string>
     <string name="anim_source_gallery">Video or GIF from gallery</string>
+    <string name="anim_source_file">File on your phone</string>
+    <string name="anim_source_file_hint">MP4, GIF or WebP from any folder (Downloads, WhatsApp, Drive…)</string>
+    <string name="pick_file">Choose file</string>
+    <string name="frame_pick_title">Pick a frame</string>
+    <string name="frame_pick_use">Use frame</string>
+    <string name="frame_pick_hint">Drag to choose the moment in the video. For an animated sticker, use an animated pack.</string>
     <string name="anim_source_gallery_hint">Pick a file from your device</string>
     <string name="anim_source_web">Search the web for a GIF</string>
     <string name="anim_source_web_hint">Opens the built-in browser (Tenor, GIPHY, Google)</string>
@@ -135,8 +141,8 @@
     <string name="sound_permission">Allow storage access to save the video.</string>
     <string name="sound_title">Sticker with sound</string>
     <string name="sound_subtitle">Get a video ready for WhatsApp\'s sticker maker</string>
-    <string name="sound_pick_hint">Pick a video with audio. It is trimmed to 10 s, made square 512×512 and saved to your gallery.</string>
-    <string name="sound_trim_hint">Choose the clip with the sound (10 s max).</string>
+    <string name="sound_pick_hint">Pick a video with audio. It is trimmed to 5 s (the most sound WhatsApp keeps), made square 512×512 and saved to your gallery.</string>
+    <string name="sound_trim_hint">Choose the clip with the sound (5 s max).</string>
     <string name="sound_export">Export to gallery</string>
     <string name="sound_info">Stickers with sound can only be created inside WhatsApp itself: no other app can add audio to a sticker. Stive prepares the video in the right format for you to use there.</string>
     <string name="sound_done_title">Video saved!</string>

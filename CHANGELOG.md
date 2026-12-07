@@ -3,6 +3,15 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.3.0] - 2026-12-07
+
+### Adicionado
+- **Figurinha a partir de vídeo (MP4) em pacotes estáticos**: a galeria agora mostra fotos e vídeos. Ao escolher um vídeo, a tela "Escolha o quadro" deixa arrastar até o momento desejado, e o quadro segue para o editor (remover fundo, contorno, texto).
+- **Abrir arquivos de qualquer pasta** (Downloads, WhatsApp, Drive…): botão de pasta nos editores e opção "Arquivo do celular" ao adicionar figurinha animada, aceitando MP4, GIF e WebP. Inclui os "GIFs" salvos do WhatsApp, que na verdade são MP4.
+
+### Alterado
+- **Figurinha com som** agora corta o vídeo em até 5 s, que é o máximo de som que o criador de figurinhas do WhatsApp aproveita (antes eram 10 s).
+
 ## [1.2.1] - 2026-12-04
 
 ### Corrigido

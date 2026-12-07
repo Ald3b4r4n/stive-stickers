@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
                                 onBack = ::pop,
                                 onNewSticker = { push(Screen.Editor(screen.packId)) },
                                 onNewAnimated = { push(Screen.AnimatedEditor(screen.packId)) },
+                                onNewAnimatedFrom = { uri -> push(Screen.AnimatedEditor(screen.packId, uri)) },
                                 onSearchGifs = { push(Screen.GifBrowser(screen.packId)) },
                             )
                             is Screen.AnimatedEditor -> AnimatedEditorScreen(

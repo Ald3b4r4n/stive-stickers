@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -193,6 +194,13 @@ fun AnimatedEditorScreen(
             else ActivityResultContracts.PickVisualMedia.ImageAndVideo
         )
     )
+    // Arquivos fora da galeria (Downloads, WhatsApp, Drive...): MP4 e outros vídeos, GIF e WebP.
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) open(uri)
+    }
+    fun pickFile() = runCatching {
+        filePicker.launch(if (soundMode) arrayOf("video/*") else arrayOf("video/*", "image/gif", "image/webp"))
+    }.let { }
     LaunchedEffect(Unit) { if (initialMedia != null) open(initialMedia) else pick() }
 
     // Quadro de prévia no início do trecho (com pequeno atraso enquanto arrasta).
@@ -305,6 +313,7 @@ fun AnimatedEditorScreen(
                 },
                 actions = {
                     IconButton(onClick = ::pick) { Icon(Icons.Rounded.VideoLibrary, stringResource(R.string.anim_pick)) }
+                    IconButton(onClick = ::pickFile) { Icon(Icons.Rounded.FolderOpen, stringResource(R.string.pick_file)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )

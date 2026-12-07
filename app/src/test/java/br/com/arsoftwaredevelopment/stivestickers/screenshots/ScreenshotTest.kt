@@ -92,13 +92,13 @@ class ScreenshotTest {
 
     @Test fun packFull() {
         val id = samplePacks()
-        shot("pack") { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}) } }
+        shot("pack") { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}, {}) } }
     }
 
     @Test fun packEmpty() {
         samplePacks()
         val id = PackRepository.snapshot().first { it.name == "Stive wonder" }.id
-        shot("pack_empty") { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}) } }
+        shot("pack_empty") { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}, {}) } }
     }
 
     @Test fun editor() {
@@ -113,6 +113,31 @@ class ScreenshotTest {
         }
         img.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         shot("editor") { StiveTheme(darkTheme = false) { EditorScreen(id, Uri.fromFile(img), {}, {}) } }
+    }
+
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    @Test fun videoFrame() {
+        val fake = object : br.com.arsoftwaredevelopment.stivestickers.animated.FrameSource {
+            override val kind = br.com.arsoftwaredevelopment.stivestickers.animated.FrameSource.Kind.VIDEO
+            override val durationMs = 8_400L
+            override val hasAudio = true
+            override fun frameAt(ms: Long): Bitmap = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888).apply {
+                Canvas(this).apply {
+                    drawColor(0xFF5AA9FF.toInt())
+                    val p = Paint(Paint.ANTI_ALIAS_FLAG); p.color = 0xFFFFD23F.toInt(); drawCircle(320f, 180f, 120f, p)
+                }
+            }
+            override fun framesAt(times: List<Long>, onProgress: (Int) -> Unit) = times.map { frameAt(it) }
+            override fun close() {}
+        }
+        compose.setContent {
+            StiveTheme(darkTheme = false) {
+                br.com.arsoftwaredevelopment.stivestickers.ui.editor.VideoFramePicker(fake, {}, {})
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1500)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("$out/video_frame.png")
     }
 
     @Test fun about() {

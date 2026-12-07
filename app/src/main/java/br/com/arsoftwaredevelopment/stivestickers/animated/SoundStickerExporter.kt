@@ -32,12 +32,13 @@ import kotlin.math.max
 /**
  * "Figurinha com som": o WhatsApp ainda não aceita áudio em pacotes de terceiros
  * (o contrato público só tem WebP). Então o Stive Stickers prepara o vídeo —
- * trecho de até 10 s, quadrado 512x512, com o áudio original — e salva na galeria,
+ * trecho de até 5 s, quadrado 512x512, com o áudio original — e salva na galeria,
  * pronto para o criador de figurinhas com som do próprio WhatsApp.
  */
 object SoundStickerExporter {
 
-    const val MAX_DURATION_MS = 10_000L
+    /** O criador de figurinhas do WhatsApp aproveita no máximo 5 s do som de um vídeo. */
+    const val MAX_DURATION_MS = 5_000L
 
     /**
      * Converte o enquadramento do editor (StickerSpec sobre um quadro w x h) na área

@@ -36,8 +36,9 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 - ⚪ **Borda estilo figurinha**: branca ou colorida, com espessura ajustável.
 - 😀 **Emojis por figurinha**, usados pela busca de figurinhas do WhatsApp.
 - 🎞️ **Figurinhas animadas** a partir de vídeo, GIF ou WebP animado: trecho de até 10 s, enquadramento, 6/10/15 quadros por segundo e remoção de fundo com IA em cada quadro. O arquivo é compactado automaticamente para o limite de 500 KB do WhatsApp.
+- 🎬 **Figurinha a partir de vídeo (MP4)**: em pacotes estáticos, escolha o quadro exato do vídeo; em pacotes animados, use o trecho inteiro. Abre arquivos de qualquer pasta (Downloads, WhatsApp, Drive).
 - 🔎 **Navegador interno de GIFs**: pesquise no Tenor, GIPHY ou Google Imagens e transforme o GIF em figurinha com um toque.
-- 🔊 **Figurinha com som**: prepara o vídeo (até 10 s, quadrado 512×512, com áudio) para o criador de figurinhas do próprio WhatsApp. Veja a [observação abaixo](#figurinhas-com-som).
+- 🔊 **Figurinha com som**: prepara o vídeo (até 5 s, quadrado 512×512, com áudio) para o criador de figurinhas do próprio WhatsApp. Veja a [observação abaixo](#figurinhas-com-som).
 - 📦 **Pacotes** estáticos ou animados, de 3 a 30 figurinhas, com ícone gerado automaticamente (dá para escolher outro).
 - ✅ **Envio para WhatsApp e WhatsApp Business**, com aviso quando o pacote já foi adicionado.
 - 📤 **Compartilhar** figurinhas soltas e **receber imagens, vídeos e GIFs** pelo menu "Compartilhar" de outros apps.
@@ -68,7 +69,7 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 
 #### Figurinhas com som
 
-O WhatsApp só permite criar figurinhas com som **dentro do próprio WhatsApp**: o formato de importação de pacotes por apps externos não tem campo de áudio. Por isso, a opção **Figurinha com som** do Stive corta o vídeo (até 10 s), deixa quadrado 512×512 com o áudio e salva em *Galeria › Filmes › Stive Stickers*. Depois é só abrir uma conversa no WhatsApp, tocar em **Figurinhas › Criar** e escolher o vídeo.
+O WhatsApp só permite criar figurinhas com som **dentro do próprio WhatsApp**: o formato de importação de pacotes por apps externos não tem campo de áudio. Por isso, a opção **Figurinha com som** do Stive corta o vídeo (até 5 s, o máximo de som que o WhatsApp aproveita), deixa quadrado 512×512 com o áudio e salva em *Galeria › Filmes › Stive Stickers*. Depois é só abrir uma conversa no WhatsApp, tocar em **Figurinhas › Criar** e escolher o vídeo.
 
 ### Tecnologias
 
@@ -183,8 +184,9 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 - ⚪ **Classic sticker outline**: white or colored, with adjustable width.
 - 😀 **Per-sticker emojis**, used by WhatsApp sticker search.
 - 🎞️ **Animated stickers** from a video, GIF or animated WebP: up to 10 s clip, framing, 6/10/15 fps and per-frame AI background removal. The file is compressed automatically to WhatsApp's 500 KB limit.
+- 🎬 **Stickers from video (MP4)**: in static packs, pick the exact frame; in animated packs, use the whole clip. Opens files from any folder (Downloads, WhatsApp, Drive).
 - 🔎 **Built-in GIF browser**: search Tenor, GIPHY or Google Images and turn a GIF into a sticker with one tap.
-- 🔊 **Sticker with sound**: prepares a video (up to 10 s, square 512×512, with audio) for WhatsApp's own sticker maker. See the [note below](#stickers-with-sound).
+- 🔊 **Sticker with sound**: prepares a video (up to 5 s, square 512×512, with audio) for WhatsApp's own sticker maker. See the [note below](#stickers-with-sound).
 - 📦 **Static or animated packs** of 3 to 30 stickers, with an auto-generated tray icon (you can pick another one).
 - ✅ **Send to WhatsApp and WhatsApp Business**, with a notice when a pack is already added.
 - 📤 **Share** single stickers and **receive images, videos and GIFs** from other apps' "Share" menu.
@@ -215,7 +217,7 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 
 #### Stickers with sound
 
-WhatsApp only lets you create stickers with sound **inside WhatsApp itself**: the pack import format that other apps use has no audio field. So Stive's **Sticker with sound** option trims the video (up to 10 s), makes it square 512×512 with the audio and saves it to *Gallery › Movies › Stive Stickers*. Then open a chat in WhatsApp, tap **Stickers › Create** and pick the video.
+WhatsApp only lets you create stickers with sound **inside WhatsApp itself**: the pack import format that other apps use has no audio field. So Stive's **Sticker with sound** option trims the video (up to 5 s, the most sound WhatsApp keeps), makes it square 512×512 with the audio and saves it to *Gallery › Movies › Stive Stickers*. Then open a chat in WhatsApp, tap **Stickers › Create** and pick the video.
 
 ### Build from the terminal (no Android Studio)
 

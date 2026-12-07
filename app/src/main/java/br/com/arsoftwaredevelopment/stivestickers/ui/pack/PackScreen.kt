@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -106,6 +107,7 @@ fun PackScreen(
     onBack: () -> Unit,
     onNewSticker: () -> Unit,
     onNewAnimated: () -> Unit,
+    onNewAnimatedFrom: (android.net.Uri) -> Unit,
     onSearchGifs: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -121,6 +123,9 @@ fun PackScreen(
     var refreshTick by remember { mutableIntStateOf(0) }
     var addedToWhatsApp by remember { mutableStateOf(false) }
     var chooseAnimatedSource by remember { mutableStateOf(false) }
+    val animFilePicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onNewAnimatedFrom(uri) }
 
     val msgOk = stringResource(R.string.whatsapp_added_ok)
     val msgCancel = stringResource(R.string.whatsapp_add_cancelled)
@@ -254,6 +259,15 @@ fun PackScreen(
                         supportingContent = { Text(stringResource(R.string.anim_source_gallery_hint)) },
                         leadingContent = { Icon(Icons.Rounded.Image, null) },
                         modifier = Modifier.clickable { chooseAnimatedSource = false; onNewAnimated() },
+                    )
+                    androidx.compose.material3.ListItem(
+                        headlineContent = { Text(stringResource(R.string.anim_source_file)) },
+                        supportingContent = { Text(stringResource(R.string.anim_source_file_hint)) },
+                        leadingContent = { Icon(androidx.compose.material.icons.Icons.Rounded.FolderOpen, null) },
+                        modifier = Modifier.clickable {
+                            chooseAnimatedSource = false
+                            runCatching { animFilePicker.launch(arrayOf("video/*", "image/gif", "image/webp")) }
+                        },
                     )
                     androidx.compose.material3.ListItem(
                         headlineContent = { Text(stringResource(R.string.anim_source_web)) },

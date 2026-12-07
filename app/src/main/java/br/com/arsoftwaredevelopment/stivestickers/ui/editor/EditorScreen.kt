@@ -54,6 +54,8 @@ import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.InsertPhoto
+import androidx.compose.material.icons.rounded.FolderOpen
+import br.com.arsoftwaredevelopment.stivestickers.animated.FrameSource
 import androidx.compose.material.icons.rounded.PanoramaFishEye
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.TextFields
@@ -160,6 +162,7 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
     var emojis by remember { mutableStateOf(listOf("😀")) }
     var showTextDialog by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
+    var videoFrames by remember { mutableStateOf<FrameSource?>(null) }
 
     val msgLoadFailed = stringResource(R.string.image_load_failed)
     val msgAiProcessing = stringResource(R.string.ai_processing)
@@ -188,16 +191,25 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
     fun loadUri(uri: Uri) {
         scope.launch {
             busy = ""
-            val bmp = withContext(Dispatchers.IO) { ImageUtils.loadBitmap(context, uri) }
+            val isVideo = runCatching { context.contentResolver.getType(uri) }.getOrNull().orEmpty().startsWith("video/")
+            val bmp = if (isVideo) null else withContext(Dispatchers.IO) { ImageUtils.loadBitmap(context, uri) }
+            if (bmp != null) { busy = null; setSource(bmp); return@launch }
+            // Vídeo (MP4 etc.): escolhe um quadro para virar a figurinha.
+            val video = withContext(Dispatchers.IO) { runCatching { FrameSource.open(context, uri) }.getOrNull() }
             busy = null
-            if (bmp == null) toast(msgLoadFailed) else setSource(bmp)
+            if (video == null) toast(msgLoadFailed) else videoFrames = video
         }
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) loadUri(uri) else if (source == null) onClose()
     }
-    fun pickImage() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    fun pickImage() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+    // Arquivos fora da galeria (Downloads, WhatsApp, Drive...): fotos e vídeos MP4.
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) loadUri(uri)
+    }
+    fun pickFile() = runCatching { filePicker.launch(arrayOf("image/*", "video/*")) }.let { }
 
     LaunchedEffect(Unit) {
         if (initialImage != null) loadUri(initialImage) else pickImage()
@@ -320,6 +332,7 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
                             Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo))
                         }
                         IconButton(onClick = ::pickImage) { Icon(Icons.Rounded.InsertPhoto, stringResource(R.string.pick_image)) }
+                        IconButton(onClick = ::pickFile) { Icon(Icons.Rounded.FolderOpen, stringResource(R.string.pick_file)) }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -330,7 +343,7 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
             val wide = maxWidth >= 720.dp
             val src = source
             if (src == null) {
-                EmptyPicker(onPick = ::pickImage)
+                EmptyPicker(onPick = ::pickImage, onPickFile = ::pickFile)
             } else if (step == 0) {
                 val stage: @Composable (Modifier) -> Unit = { mod ->
                     CutoutStage(
@@ -428,6 +441,13 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
             initial = spec.text,
             onDismiss = { showTextDialog = false },
             onConfirm = { spec = spec.copy(text = it); showTextDialog = false; if (it.isNotBlank()) target = EditTarget.TEXT },
+        )
+    }
+    videoFrames?.let { v ->
+        VideoFramePicker(
+            source = v,
+            onPicked = { bmp -> videoFrames = null; setSource(bmp) },
+            onDismiss = { videoFrames = null },
         )
     }
     if (confirmDiscard) {
@@ -656,7 +676,7 @@ private fun ModeChip(
 private fun LocalContentColorFallback(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
-internal fun EmptyPicker(onPick: () -> Unit) {
+internal fun EmptyPicker(onPick: () -> Unit, onPickFile: (() -> Unit)? = null) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -667,6 +687,14 @@ internal fun EmptyPicker(onPick: () -> Unit) {
         Text(stringResource(R.string.pick_image_hint), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(18.dp))
         PopButton(stringResource(R.string.pick_image), Icons.Rounded.InsertPhoto, onPick)
+        if (onPickFile != null) {
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = onPickFile) {
+                Icon(Icons.Rounded.FolderOpen, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.pick_file))
+            }
+        }
     }
 }
 
