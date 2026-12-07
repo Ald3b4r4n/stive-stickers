@@ -166,7 +166,13 @@ fun AnimatedEditorScreen(
     fun open(uri: Uri) {
         scope.launch {
             busy = msgLoading
-            val src = withContext(Dispatchers.IO) { runCatching { FrameSource.open(context, uri) }.getOrNull() }
+            val src = try {
+                FrameSource.openRobust(context, uri)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                null
+            }
             busy = null
             // Imagens paradas (ou GIF de 1 quadro) não servem para figurinha animada.
             if (src == null || src.durationMs < 150 || (soundMode && src.kind != FrameSource.Kind.VIDEO)) {

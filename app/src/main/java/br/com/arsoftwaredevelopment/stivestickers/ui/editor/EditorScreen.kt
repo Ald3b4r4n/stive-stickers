@@ -195,7 +195,13 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
             val bmp = if (isVideo) null else withContext(Dispatchers.IO) { ImageUtils.loadBitmap(context, uri) }
             if (bmp != null) { busy = null; setSource(bmp); return@launch }
             // Vídeo (MP4 etc.): escolhe um quadro para virar a figurinha.
-            val video = withContext(Dispatchers.IO) { runCatching { FrameSource.open(context, uri) }.getOrNull() }
+            val video = try {
+                FrameSource.openRobust(context, uri)
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                null
+            }
             busy = null
             if (video == null) toast(msgLoadFailed) else videoFrames = video
         }

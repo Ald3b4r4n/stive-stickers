@@ -3,6 +3,11 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.3.1] - 2026-12-07
+
+### Corrigido
+- **Alguns MP4 não eram reconhecidos** ("Formato não suportado"), como os vídeos baixados do X/Twitter, que usam MP4 fragmentado. O app agora calcula a duração pelas faixas do arquivo e, se o Android ainda não conseguir ler os quadros, regrava o vídeo como MP4 comum antes de abrir.
+
 ## [1.3.0] - 2026-12-07
 
 ### Adicionado

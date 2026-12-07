@@ -2,11 +2,17 @@ package br.com.arsoftwaredevelopment.stivestickers.animated
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import com.bumptech.glide.gifdecoder.GifDecoder
 import com.bumptech.glide.gifdecoder.StandardGifDecoder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.Closeable
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -47,6 +53,38 @@ interface FrameSource : Closeable {
             return VideoFrameSource(context, uri)
         }
 
+        /**
+         * Como [open], mas se um vídeo não puder ser lido pelo Android (sem duração ou sem
+         * quadros, como os MP4 fragmentados do X/Twitter), regrava como MP4 comum e tenta de novo.
+         */
+        suspend fun openRobust(context: Context, uri: Uri): FrameSource {
+            val first = withContext(Dispatchers.IO) {
+                try {
+                    open(context, uri).also { src ->
+                        if (src.kind == Kind.VIDEO && (src.durationMs < 150 || src.frameAt(0) == null)) {
+                            src.close(); error("Vídeo sem quadros legíveis")
+                        }
+                    }
+                } catch (c: CancellationException) {
+                    throw c
+                } catch (t: Throwable) {
+                    Log.w("FrameSource", "Leitura direta falhou: ${t.message}")
+                    if (isAnimatedImage(context, uri)) throw t // GIF/WebP inválido: regravar não ajuda
+                    null
+                }
+            }
+            if (first != null) return first
+            val file = VideoNormalizer.normalize(context, uri)
+            return withContext(Dispatchers.IO) { VideoFrameSource(context, Uri.fromFile(file)) }
+        }
+
+        private fun isAnimatedImage(context: Context, uri: Uri): Boolean {
+            val head = ByteArray(12)
+            val read = runCatching { context.contentResolver.openInputStream(uri)?.use { it.read(head) } }.getOrNull() ?: -1
+            return read >= 4 && (String(head, 0, 4, Charsets.US_ASCII).startsWith("GIF8") ||
+                (read >= 12 && String(head, 0, 4, Charsets.US_ASCII) == "RIFF" && String(head, 8, 4, Charsets.US_ASCII) == "WEBP"))
+        }
+
         internal fun scaleDown(src: Bitmap): Bitmap {
             val m = max(src.width, src.height)
             val out = if (m <= MAX_PX) src else Bitmap.createScaledBitmap(
@@ -63,7 +101,8 @@ private class VideoFrameSource(context: Context, uri: Uri) : FrameSource {
     private val retriever = MediaMetadataRetriever().apply { setDataSource(context, uri) }
     override val kind = FrameSource.Kind.VIDEO
     override val durationMs: Long =
-        retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 }
+            ?: trackDurationMs(context, uri)
     override val hasAudio: Boolean =
         retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
 
@@ -95,6 +134,33 @@ private class VideoFrameSource(context: Context, uri: Uri) : FrameSource {
 
     override fun close() = runCatching { retriever.release() }.let { }
 }
+
+/**
+ * Duração pelas faixas do arquivo, quando o cabeçalho não a informa (comum em MP4 fragmentado):
+ * usa a duração da faixa ou, sem ela, o instante da última amostra de vídeo.
+ */
+private fun trackDurationMs(context: Context, uri: Uri): Long = runCatching {
+    val ex = MediaExtractor()
+    try {
+        ex.setDataSource(context, uri, null)
+        var best = 0L
+        var video = -1
+        for (i in 0 until ex.trackCount) {
+            val f = ex.getTrackFormat(i)
+            if (f.containsKey(MediaFormat.KEY_DURATION)) best = max(best, f.getLong(MediaFormat.KEY_DURATION) / 1000)
+            if (video < 0 && f.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true) video = i
+        }
+        if (best <= 0 && video >= 0) {
+            ex.selectTrack(video)
+            var last = 0L
+            while (ex.sampleTime >= 0) { last = max(last, ex.sampleTime); if (!ex.advance()) break }
+            best = last / 1000
+        }
+        best
+    } finally {
+        ex.release()
+    }
+}.getOrDefault(0L)
 
 /** Base para formatos decodificados sequencialmente (GIF e WebP animado). */
 private abstract class SequentialFrameSource : FrameSource {
