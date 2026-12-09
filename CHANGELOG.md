@@ -3,6 +3,13 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.5.0] - 2026-12-09
+
+### Adicionado
+- **Mini player nas figurinhas animadas e com som**: o editor agora mostra o vídeo (ou GIF/WebP) num player com botão de play que repete em loop só o trecho escolhido, exatamente o que vai virar figurinha. Vídeos com áudio têm botão para ligar o som (ligado por padrão na figurinha com som).
+- **Faixa de miniaturas do arquivo inteiro**, com o trecho que entra na figurinha destacado em amarelo e o resto escurecido. Tocar ou arrastar a faixa mostra qualquer ponto do vídeo, e o selo "Na figurinha"/"Fora do trecho" indica se aquele momento entra.
+- Arrastar as pontas do trecho mostra no player o quadro exato da ponta.
+
 ## [1.4.0] - 2026-12-09
 
 ### Adicionado

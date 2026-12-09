@@ -5,7 +5,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -150,6 +152,38 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(800)
         com.github.takahirom.roborazzi.captureScreenRoboImage("$out/pack_sources.png")
+    }
+
+    @Test fun clipPlayer() {
+        val fake = object : br.com.arsoftwaredevelopment.stivestickers.animated.FrameSource {
+            override val kind = br.com.arsoftwaredevelopment.stivestickers.animated.FrameSource.Kind.GIF
+            override val durationMs = 8_000L
+            override val hasAudio = false
+            override fun frameAt(ms: Long): Bitmap = Bitmap.createBitmap(480, 270, Bitmap.Config.ARGB_8888).apply {
+                Canvas(this).apply {
+                    drawColor(Color.HSVToColor(floatArrayOf(ms / 8_000f * 300f, 0.55f, 0.95f)))
+                    val p = Paint(Paint.ANTI_ALIAS_FLAG); p.color = Color.WHITE
+                    drawCircle(60f + ms / 8_000f * 360f, 135f, 60f, p)
+                }
+            }
+            override fun framesAt(times: List<Long>, onProgress: (Int) -> Unit) = times.map { frameAt(it) }
+            override fun close() {}
+        }
+        compose.setContent {
+            StiveTheme(darkTheme = false) {
+                androidx.compose.material3.Surface {
+                    br.com.arsoftwaredevelopment.stivestickers.ui.editor.ClipPlayer(
+                        source = fake, poster = fake.frameAt(2_000), startMs = 2_000f, endMs = 5_000f, fps = 10,
+                        playing = false, onPlayingChange = {}, frameLock = kotlinx.coroutines.sync.Mutex(),
+                        soundByDefault = false,
+                        modifier = androidx.compose.ui.Modifier.padding(20.dp),
+                    )
+                }
+            }
+        }
+        // As miniaturas carregam em segundo plano depois de um pequeno atraso.
+        repeat(4) { compose.mainClock.advanceTimeBy(500); Thread.sleep(300); compose.waitForIdle() }
+        compose.onRoot().captureRoboImage("$out/clip_player.png")
     }
 
     @Test fun about() {

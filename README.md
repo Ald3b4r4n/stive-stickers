@@ -38,6 +38,7 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 - 🎞️ **Figurinhas animadas** a partir de vídeo, GIF ou WebP animado: trecho de até 10 s, enquadramento, 6/10/15 quadros por segundo e remoção de fundo com IA em cada quadro. O arquivo é compactado automaticamente para o limite de 500 KB do WhatsApp.
 - 🎬 **Figurinha a partir de vídeo (MP4)**: em pacotes estáticos, escolha o quadro exato do vídeo; em pacotes animados, use o trecho inteiro. Abre arquivos de qualquer pasta (Downloads, WhatsApp, Drive).
 - 🖼️ **Direto da galeria**: escolha fotos e vídeos no app de galeria do celular, ou use "Compartilhar", "Abrir com" e "Editar com" na galeria para mandar a mídia ao Stive.
+- ▶️ **Mini player do trecho**: no editor animado, toque no play para ver em loop exatamente o trecho que vai virar figurinha (com som opcional), e use a faixa de miniaturas para ver qualquer ponto do vídeo.
 - 🔎 **Navegador interno de GIFs**: pesquise no Tenor, GIPHY ou Google Imagens e transforme o GIF em figurinha com um toque.
 - 🔊 **Figurinha com som**: prepara o vídeo (até 5 s, quadrado 512×512, com áudio) para o criador de figurinhas do próprio WhatsApp. Veja a [observação abaixo](#figurinhas-com-som).
 - 📦 **Pacotes** estáticos ou animados, de 3 a 30 figurinhas, com ícone gerado automaticamente (dá para escolher outro).
@@ -187,6 +188,7 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 - 🎞️ **Animated stickers** from a video, GIF or animated WebP: up to 10 s clip, framing, 6/10/15 fps and per-frame AI background removal. The file is compressed automatically to WhatsApp's 500 KB limit.
 - 🎬 **Stickers from video (MP4)**: in static packs, pick the exact frame; in animated packs, use the whole clip. Opens files from any folder (Downloads, WhatsApp, Drive).
 - 🖼️ **Straight from the gallery**: pick photos and videos in your phone's gallery app, or use "Share", "Open with" and "Edit with" in the gallery to send media to Stive.
+- ▶️ **Clip mini player**: in the animated editor, tap play to loop exactly the clip that will become the sticker (sound optional), and use the thumbnail strip to see any point of the video.
 - 🔎 **Built-in GIF browser**: search Tenor, GIPHY or Google Images and turn a GIF into a sticker with one tap.
 - 🔊 **Sticker with sound**: prepares a video (up to 5 s, square 512×512, with audio) for WhatsApp's own sticker maker. See the [note below](#stickers-with-sound).
 - 📦 **Static or animated packs** of 3 to 30 stickers, with an auto-generated tray icon (you can pick another one).

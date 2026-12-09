@@ -23,6 +23,9 @@ interface FrameSource : Closeable {
     val durationMs: Long
     val hasAudio: Boolean
 
+    /** Arquivo de vídeo que um player consegue tocar (null para GIF/WebP). */
+    val playableUri: Uri? get() = null
+
     /** Um quadro para pré-visualização (ARGB_8888, lado maior ≤ [MAX_PX]). */
     fun frameAt(ms: Long): Bitmap?
 
@@ -98,6 +101,7 @@ interface FrameSource : Closeable {
 }
 
 private class VideoFrameSource(context: Context, uri: Uri) : FrameSource {
+    override val playableUri: Uri = uri
     private val retriever = MediaMetadataRetriever().apply { setDataSource(context, uri) }
     override val kind = FrameSource.Kind.VIDEO
     override val durationMs: Long =

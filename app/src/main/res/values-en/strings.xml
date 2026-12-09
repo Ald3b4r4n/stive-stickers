@@ -125,7 +125,14 @@
     <string name="anim_pick">Pick a video or GIF</string>
     <string name="anim_pick_hint">Up to 10 seconds become an animated sticker (500 KB max).</string>
     <string name="anim_trim">Clip</string>
-    <string name="anim_trim_hint">Drag the ends to choose the clip (10 s max).</string>
+    <string name="anim_trim_hint">Drag the ends to choose the clip (10 s max). Tap the image strip to see any point: the yellow highlight is what goes into the sticker.</string>
+    <string name="clip_in">IN THE STICKER</string>
+    <string name="clip_out">OUTSIDE THE CLIP</string>
+    <string name="clip_play">Play the clip</string>
+    <string name="clip_pause">Pause</string>
+    <string name="clip_playing">Looping the clip</string>
+    <string name="clip_sound_on">Turn sound on</string>
+    <string name="clip_sound_off">Turn sound off</string>
     <string name="anim_framing">Framing</string>
     <string name="anim_fill">Fill</string>
     <string name="anim_fit">Fit</string>
@@ -142,7 +149,7 @@
     <string name="sound_title">Sticker with sound</string>
     <string name="sound_subtitle">Get a video ready for WhatsApp\'s sticker maker</string>
     <string name="sound_pick_hint">Pick a video with audio. It is trimmed to 5 s (the most sound WhatsApp keeps), made square 512×512 and saved to your gallery.</string>
-    <string name="sound_trim_hint">Choose the clip with the sound (5 s max).</string>
+    <string name="sound_trim_hint">Choose the clip with the sound (5 s max). Tap play to hear how it will sound.</string>
     <string name="sound_export">Export to gallery</string>
     <string name="sound_info">Stickers with sound can only be created inside WhatsApp itself: no other app can add audio to a sticker. Stive prepares the video in the right format for you to use there.</string>
     <string name="sound_done_title">Video saved!</string>

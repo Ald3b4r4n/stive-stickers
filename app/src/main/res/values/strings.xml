@@ -137,7 +137,14 @@
     <string name="anim_pick">Escolher vídeo ou GIF</string>
     <string name="anim_pick_hint">Até 10 segundos viram uma figurinha animada (máx. 500 KB).</string>
     <string name="anim_trim">Trecho</string>
-    <string name="anim_trim_hint">Arraste as pontas para escolher o trecho (máximo de 10 s).</string>
+    <string name="anim_trim_hint">Arraste as pontas para escolher o trecho (máximo de 10 s). Toque na faixa de imagens para ver qualquer ponto: o destaque amarelo é o que entra na figurinha.</string>
+    <string name="clip_in">NA FIGURINHA</string>
+    <string name="clip_out">FORA DO TRECHO</string>
+    <string name="clip_play">Tocar o trecho</string>
+    <string name="clip_pause">Pausar</string>
+    <string name="clip_playing">Tocando o trecho em loop</string>
+    <string name="clip_sound_on">Ligar som</string>
+    <string name="clip_sound_off">Desligar som</string>
     <string name="anim_framing">Enquadramento</string>
     <string name="anim_fill">Preencher</string>
     <string name="anim_fit">Caber inteiro</string>
@@ -154,7 +161,7 @@
     <string name="sound_title">Figurinha com som</string>
     <string name="sound_subtitle">Prepare o vídeo para o criador do WhatsApp</string>
     <string name="sound_pick_hint">Escolha um vídeo com áudio. Ele será cortado em até 5 s (o máximo de som que o WhatsApp aproveita), quadrado 512×512, e salvo na galeria.</string>
-    <string name="sound_trim_hint">Escolha o trecho com o som (máximo de 5 s).</string>
+    <string name="sound_trim_hint">Escolha o trecho com o som (máximo de 5 s). Toque no play para ouvir como vai ficar.</string>
     <string name="sound_export">Exportar para a galeria</string>
     <string name="sound_info">Figurinhas com som só podem ser criadas dentro do próprio WhatsApp: nenhum app externo consegue adicionar áudio a uma figurinha. O Stive prepara o vídeo no formato certo para você usar lá.</string>
     <string name="sound_done_title">Vídeo salvo!</string>

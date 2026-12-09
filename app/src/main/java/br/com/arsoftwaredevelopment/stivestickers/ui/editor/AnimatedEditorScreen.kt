@@ -99,6 +99,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
@@ -144,6 +146,9 @@ fun AnimatedEditorScreen(
     var exported by remember { mutableStateOf(false) }
     var showTextDialog by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
+    var playing by remember { mutableStateOf(false) }
+    // O leitor de vídeo não aceita leituras simultâneas (prévia, mini player e geração).
+    val frameLock = remember { Mutex() }
 
     val maxWindow = if (soundMode) SoundStickerExporter.MAX_DURATION_MS else AnimatedStickerMaker.MAX_DURATION_MS
 
@@ -181,6 +186,7 @@ fun AnimatedEditorScreen(
                 return@launch
             }
             if (soundMode && !src.hasAudio) toast(msgNoAudio)
+            playing = false
             source?.close()
             source = src
             mediaUri = uri
@@ -213,7 +219,9 @@ fun AnimatedEditorScreen(
     LaunchedEffect(source, startMs) {
         val src = source ?: return@LaunchedEffect
         delay(250)
-        val f = withContext(Dispatchers.IO) { runCatching { src.frameAt(startMs.toLong()) }.getOrNull() } ?: return@LaunchedEffect
+        val f = withContext(Dispatchers.IO) {
+            frameLock.withLock { runCatching { src.frameAt(startMs.toLong()) }.getOrNull() }
+        } ?: return@LaunchedEffect
         val first = previewRaw == null
         previewRaw = f
         if (first) spec = spec.copy(scale = if (fill) coverScale(f) else 1f, offsetX = 0f, offsetY = 0f, rotation = 0f)
@@ -233,7 +241,8 @@ fun AnimatedEditorScreen(
         job = scope.launch {
             try {
                 busy = msgLoading
-                val r = AnimatedStickerMaker.make(
+                val r = frameLock.withLock {
+                    AnimatedStickerMaker.make(
                     context, src,
                     options(startMs, endMs, fps, removeBg, outline, outlineColor, outlineWidth, spec),
                 ) { p ->
@@ -242,6 +251,7 @@ fun AnimatedEditorScreen(
                             is AnimatedStickerMaker.Progress.Frames -> msgFramesFmt.format(p.done, p.total)
                             AnimatedStickerMaker.Progress.Compressing -> msgCompress
                         }
+                    }
                     }
                 }
                 val f = File(context.cacheDir, "anim_preview_${System.currentTimeMillis()}.webp")
@@ -289,6 +299,9 @@ fun AnimatedEditorScreen(
             ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
         ) permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else doExport()
     }
+
+    // Gerar, exportar ou ver o resultado pausa o mini player.
+    LaunchedEffect(busy, result, exported) { if (busy != null || result != null || exported) playing = false }
 
     BackHandler {
         when {
@@ -367,6 +380,19 @@ fun AnimatedEditorScreen(
                             ) {
                                 // Trecho
                                 SectionTitle(stringResource(R.string.anim_trim))
+                                source?.let { src ->
+                                    ClipPlayer(
+                                        source = src,
+                                        poster = previewRaw,
+                                        startMs = startMs,
+                                        endMs = endMs,
+                                        fps = fps,
+                                        playing = playing,
+                                        onPlayingChange = { playing = it },
+                                        frameLock = frameLock,
+                                        soundByDefault = soundMode,
+                                    )
+                                }
                                 Text(
                                     "${fmt(startMs)} – ${fmt(endMs)}  ·  ${fmt(endMs - startMs)}",
                                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
