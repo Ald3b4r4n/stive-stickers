@@ -40,7 +40,7 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 - 🖼️ **Direto da galeria**: escolha fotos e vídeos no app de galeria do celular, ou use "Compartilhar", "Abrir com" e "Editar com" na galeria para mandar a mídia ao Stive.
 - ▶️ **Mini player do trecho**: no editor animado, toque no play para ver em loop exatamente o trecho que vai virar figurinha (com som opcional) e arraste as alças amarelas da faixa de miniaturas para escolher início e fim.
 - ✂️ **Cortar** a imagem livremente ou em 1:1, 4:3, 3:4, 16:9 e 9:16, e girar 90°.
-- 💬 **Textos, caixas e balões**: vários textos por figurinha, com estilos (contorno, sombra, caixa, balão de fala e de pensamento), fontes, cores, tamanho e giro. Toque no texto para mover e no X para excluir.
+- 💬 **Textos, caixas e balões**: vários textos por figurinha, com estilos (contorno, sombra, caixa, 7 formatos de balão: fala, oval, quadrado, grito, sussurro, tremido e pensamento), fontes, cores, tamanho e giro. Toque no texto para mover e no X para excluir.
 - 🔎 **Navegador interno de GIFs**: pesquise no Tenor, GIPHY ou Google Imagens e transforme o GIF em figurinha com um toque.
 - 🔊 **Figurinha com som**: prepara o vídeo (até 5 s, quadrado 512×512, com áudio) para o criador de figurinhas do próprio WhatsApp. Veja a [observação abaixo](#figurinhas-com-som).
 - 📦 **Pacotes** estáticos ou animados, de 3 a 30 figurinhas, com ícone gerado automaticamente (dá para escolher outro).
@@ -193,7 +193,7 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 - 🖼️ **Straight from the gallery**: pick photos and videos in your phone's gallery app, or use "Share", "Open with" and "Edit with" in the gallery to send media to Stive.
 - ▶️ **Clip mini player**: in the animated editor, tap play to loop exactly the clip that will become the sticker (sound optional) and drag the yellow handles on the thumbnail strip to choose the start and end.
 - ✂️ **Crop** the image freely or to 1:1, 4:3, 3:4, 16:9 and 9:16, and rotate 90°.
-- 💬 **Text, boxes and balloons**: several texts per sticker, with styles (outline, shadow, box, speech and thought balloons), fonts, colors, size and rotation. Tap a text to move it and the X to delete it.
+- 💬 **Text, boxes and balloons**: several texts per sticker, with styles (outline, shadow, box, 7 balloon shapes: speech, oval, square, shout, whisper, wobbly and thought), fonts, colors, size and rotation. Tap a text to move it and the X to delete it.
 - 🔎 **Built-in GIF browser**: search Tenor, GIPHY or Google Images and turn a GIF into a sticker with one tap.
 - 🔊 **Sticker with sound**: prepares a video (up to 5 s, square 512×512, with audio) for WhatsApp's own sticker maker. See the [note below](#stickers-with-sound).
 - 📦 **Static or animated packs** of 3 to 30 stickers, with an auto-generated tray icon (you can pick another one).

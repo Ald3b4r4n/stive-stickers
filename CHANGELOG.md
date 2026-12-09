@@ -3,6 +3,11 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.8.0] - 2026-12-09
+
+### Adicionado
+- **Novos formatos de balão**: além do balão comum e do pensamento, agora há **Oval**, **Quadrado** (bom para narrador), **Grito** (explosão com pontas e rabinho em zigue-zague), **Sussurro** (contorno tracejado) e **Tremido** (contorno ondulado). Cada formato aparece desenhado em miniatura, com as cores do texto, na seção *Formato do balão*. Todos mantêm o rabinho arrastável e as direções prontas.
+
 ## [1.7.0] - 2026-12-09
 
 ### Adicionado

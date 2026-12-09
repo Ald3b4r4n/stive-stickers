@@ -270,4 +270,10 @@
         <item quantity="one">%1$d sticker deleted</item>
         <item quantity="other">%1$d stickers deleted</item>
     </plurals>
+    <string name="balloon_style">Balloon shape</string>
+    <string name="style_oval">Oval</string>
+    <string name="style_square">Square</string>
+    <string name="style_shout">Shout</string>
+    <string name="style_whisper">Whisper</string>
+    <string name="style_wavy">Wobbly</string>
 </resources>

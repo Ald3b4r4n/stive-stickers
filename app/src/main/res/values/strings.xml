@@ -282,4 +282,10 @@
         <item quantity="one">%1$d figurinha excluída</item>
         <item quantity="other">%1$d figurinhas excluídas</item>
     </plurals>
+    <string name="balloon_style">Formato do balão</string>
+    <string name="style_oval">Oval</string>
+    <string name="style_square">Quadrado</string>
+    <string name="style_shout">Grito</string>
+    <string name="style_whisper">Sussurro</string>
+    <string name="style_wavy">Tremido</string>
 </resources>

@@ -180,6 +180,41 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("$out/text_styles.png")
     }
 
+    @Test fun balloonStyles() {
+        val y = 0xFFFFD60A.toInt()
+        val spec = br.com.arsoftwaredevelopment.stivestickers.image.StickerSpec(
+            texts = listOf(
+                I(1, "AAAAH!", x = 0.3f, y = 0.16f, size = 0.08f, color = Color.BLACK, accent = y, kind = K.SHOUT, font = F.HEAVY, tailX = 0.5f, tailY = 0.42f),
+                I(2, "psiu...", x = 0.76f, y = 0.14f, size = 0.06f, color = Color.BLACK, accent = Color.WHITE, kind = K.WHISPER, tailX = 0.6f, tailY = 0.36f),
+                I(3, "Eu?", x = 0.2f, y = 0.5f, size = 0.07f, color = Color.BLACK, accent = Color.WHITE, kind = K.OVAL, tailX = 0.36f, tailY = 0.66f),
+                I(4, "Socorro", x = 0.76f, y = 0.5f, size = 0.06f, color = Color.BLACK, accent = 0xFFB4F0E0.toInt(), kind = K.WAVY, tailX = 0.6f, tailY = 0.66f),
+                I(5, "Narrador: era segunda.", x = 0.5f, y = 0.86f, size = 0.055f, color = Color.BLACK, accent = Color.WHITE, kind = K.SQUARE, tailX = 0.5f, tailY = 0.72f),
+            )
+        )
+        val layer = photo()
+        compose.setContent {
+            StiveTheme(darkTheme = false) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Column(
+                        androidx.compose.ui.Modifier.padding(16.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                    ) {
+                        br.com.arsoftwaredevelopment.stivestickers.ui.editor.ComposeStage(
+                            layer = layer, spec = spec, selectedId = 1L, onSelect = {}, onSpec = {},
+                            modifier = androidx.compose.ui.Modifier.size(360.dp),
+                        )
+                        br.com.arsoftwaredevelopment.stivestickers.ui.editor.LayerTools(
+                            spec = spec, onSpec = {}, selectedId = 1L, onSelect = {}, onEdit = {}, imageTools = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onRoot().captureRoboImage("$out/balloon_styles.png")
+    }
+
     @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
     @Test fun videoFrame() {
         val fake = object : br.com.arsoftwaredevelopment.stivestickers.animated.FrameSource {

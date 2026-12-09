@@ -4,6 +4,13 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.text.font.FontWeight
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.popInk
+import br.com.arsoftwaredevelopment.stivestickers.image.isBalloon
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -254,12 +261,12 @@ private val TAIL_PRESETS = listOf(
     "→" to (1 to 0), "↖" to (-1 to -1), "↑" to (0 to -1), "↗" to (1 to -1),
 )
 
-private val boxedKinds = setOf(TextKind.BOX, TextKind.BUBBLE, TextKind.THOUGHT)
+private val TextKind.boxed get() = this == TextKind.BOX || isBalloon
 
 /** Troca o estilo; ao passar entre "letras" e "caixa/balão", usa as cores padrão do grupo. */
 private fun TextItem.withKind(k: TextKind): TextItem {
-    val wasBoxed = kind in boxedKinds
-    val isBoxed = k in boxedKinds
+    val wasBoxed = kind.boxed
+    val isBoxed = k.boxed
     return when {
         wasBoxed == isBoxed -> copy(kind = k)
         isBoxed -> copy(kind = k, color = android.graphics.Color.BLACK, accent = android.graphics.Color.WHITE)
@@ -289,7 +296,7 @@ internal fun LayerRow(
                 selected = selectedId == t.id, onClick = { onSelect(t.id) },
                 label = { Text(t.text.lines().first().take(14).ifBlank { "…" }, maxLines = 1) },
                 leadingIcon = {
-                    Icon(if (t.kind == TextKind.BUBBLE || t.kind == TextKind.THOUGHT) Icons.Rounded.AddComment else Icons.Rounded.TextFields, null, Modifier.size(18.dp))
+                    Icon(if (t.kind.isBalloon) Icons.Rounded.AddComment else Icons.Rounded.TextFields, null, Modifier.size(18.dp))
                 },
             )
         }
@@ -333,21 +340,12 @@ internal fun TextTools(
 
         Label(R.string.text_style)
         ChipRow(
-            TextKind.entries,
+            TextKind.entries.filterNot { it.isBalloon },
             selected = item.kind,
-            label = {
-                stringResource(
-                    when (it) {
-                        TextKind.OUTLINE -> R.string.style_outline
-                        TextKind.SHADOW -> R.string.style_shadow
-                        TextKind.PLAIN -> R.string.style_plain
-                        TextKind.BOX -> R.string.style_box
-                        TextKind.BUBBLE -> R.string.style_bubble
-                        TextKind.THOUGHT -> R.string.style_thought
-                    }
-                )
-            },
+            label = { stringResource(kindLabel(it)) },
         ) { onChange(item.withKind(it)) }
+        Label(R.string.balloon_style)
+        BalloonGallery(item) { onChange(item.withKind(it)) }
 
         Label(R.string.text_font)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -383,14 +381,14 @@ internal fun TextTools(
             TextKind.OUTLINE -> R.string.accent_outline
             TextKind.SHADOW -> R.string.accent_shadow
             TextKind.BOX -> R.string.accent_box
-            TextKind.BUBBLE, TextKind.THOUGHT -> R.string.accent_bubble
             TextKind.PLAIN -> null
+            else -> R.string.accent_bubble
         }
         if (accentLabel != null) {
             Label(accentLabel)
             ColorRow(Color(item.accent)) { onChange(item.copy(accent = it.toArgb())) }
         }
-        if (item.kind == TextKind.BUBBLE || item.kind == TextKind.THOUGHT) {
+        if (item.kind.isBalloon) {
             Label(R.string.bubble_tail)
             Text(
                 stringResource(R.string.bubble_tail_hint),
@@ -418,6 +416,58 @@ internal fun TextTools(
             value = normalizeAngle(item.rotation), onValueChange = { onChange(item.copy(rotation = snapAngle(it))) },
             valueRange = -180f..180f,
         )
+    }
+}
+
+private fun kindLabel(k: TextKind) = when (k) {
+    TextKind.OUTLINE -> R.string.style_outline
+    TextKind.SHADOW -> R.string.style_shadow
+    TextKind.PLAIN -> R.string.style_plain
+    TextKind.BOX -> R.string.style_box
+    TextKind.BUBBLE -> R.string.style_bubble
+    TextKind.OVAL -> R.string.style_oval
+    TextKind.SQUARE -> R.string.style_square
+    TextKind.SHOUT -> R.string.style_shout
+    TextKind.WHISPER -> R.string.style_whisper
+    TextKind.WAVY -> R.string.style_wavy
+    TextKind.THOUGHT -> R.string.style_thought
+}
+
+/** Galeria de formatos de balão, cada um desenhado em miniatura com as cores do texto. */
+@Composable
+private fun BalloonGallery(item: TextItem, onPick: (TextKind) -> Unit) {
+    val ink = popInk()
+    // Fora de balão, as miniaturas usam as cores padrão de balão (texto preto em fundo branco).
+    val fg = if (item.kind.isBalloon) item.color else android.graphics.Color.BLACK
+    val bg = if (item.kind.isBalloon) item.accent else android.graphics.Color.WHITE
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextKind.entries.filter { it.isBalloon }.forEach { k ->
+            val sel = item.kind == k
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .size(68.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (sel) Brand.Lemon.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceVariant)
+                        .border(if (sel) 2.5.dp else 1.dp, if (sel) ink else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                        .clickable { onPick(k) }
+                        .drawBehind {
+                            val preview = TextItem(
+                                id = 0, text = "Olá!", x = 0.54f, y = 0.4f, size = 0.16f,
+                                color = fg, accent = bg, kind = k, font = item.font, italic = item.italic,
+                                tailX = 0.3f, tailY = 0.86f,
+                            )
+                            drawIntoCanvas { StickerRenderer.drawTextItem(it.nativeCanvas, size.minDimension, preview) }
+                        },
+                )
+                Text(
+                    stringResource(kindLabel(k)),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
     }
 }
 
