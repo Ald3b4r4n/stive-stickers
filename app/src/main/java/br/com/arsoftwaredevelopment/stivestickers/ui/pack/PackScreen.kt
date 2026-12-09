@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -106,6 +107,7 @@ fun PackScreen(
     packId: String,
     onBack: () -> Unit,
     onNewSticker: () -> Unit,
+    onNewStickerFrom: (android.net.Uri) -> Unit,
     onNewAnimated: () -> Unit,
     onNewAnimatedFrom: (android.net.Uri) -> Unit,
     onSearchGifs: () -> Unit,
@@ -122,10 +124,27 @@ fun PackScreen(
     var selected by remember { mutableStateOf<Sticker?>(null) }
     var refreshTick by remember { mutableIntStateOf(0) }
     var addedToWhatsApp by remember { mutableStateOf(false) }
-    var chooseAnimatedSource by remember { mutableStateOf(false) }
-    val animFilePicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) onNewAnimatedFrom(uri) }
+    var chooseSource by remember { mutableStateOf(false) }
+    fun openPicked(uri: android.net.Uri) { if (pack?.animated == true) onNewAnimatedFrom(uri) else onNewStickerFrom(uri) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) openPicked(uri)
+    }
+    // App de galeria do próprio celular (ACTION_PICK), com o seletor do Android como reserva.
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        r.data?.data?.let(::openPicked)
+    }
+    fun openGallery(video: Boolean) {
+        val target = if (video) android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        else android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val intent = android.content.Intent(android.content.Intent.ACTION_PICK, target)
+            .setType(if (video) "video/*" else "image/*")
+            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            galleryPicker.launch(intent)
+        } catch (e: android.content.ActivityNotFoundException) {
+            if (pack?.animated == true) onNewAnimated() else onNewSticker()
+        }
+    }
 
     val msgOk = stringResource(R.string.whatsapp_added_ok)
     val msgCancel = stringResource(R.string.whatsapp_add_cancelled)
@@ -207,7 +226,7 @@ fun PackScreen(
                 item {
                     AddTile(
                         enabled = !pack.isFull,
-                        onClick = { if (pack.animated) chooseAnimatedSource = true else onNewSticker() },
+                        onClick = { chooseSource = true },
                     )
                 }
                 if (pack.stickers.isEmpty()) {
@@ -248,38 +267,39 @@ fun PackScreen(
             onConfirm = { n, p, _ -> PackRepository.updatePackInfo(pack.id, n, p); showEdit = false },
         )
     }
-    if (chooseAnimatedSource) {
+    if (chooseSource) {
+        @Composable
+        fun Source(title: Int, hint: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, onPick: () -> Unit) {
+            androidx.compose.material3.ListItem(
+                headlineContent = { Text(stringResource(title)) },
+                supportingContent = { Text(stringResource(hint)) },
+                leadingContent = { Icon(icon, null) },
+                modifier = Modifier.clickable { chooseSource = false; onPick() },
+            )
+        }
         AlertDialog(
-            onDismissRequest = { chooseAnimatedSource = false },
+            onDismissRequest = { chooseSource = false },
             title = { Text(stringResource(R.string.add_sticker)) },
             text = {
                 Column {
-                    androidx.compose.material3.ListItem(
-                        headlineContent = { Text(stringResource(R.string.anim_source_gallery)) },
-                        supportingContent = { Text(stringResource(R.string.anim_source_gallery_hint)) },
-                        leadingContent = { Icon(Icons.Rounded.Image, null) },
-                        modifier = Modifier.clickable { chooseAnimatedSource = false; onNewAnimated() },
-                    )
-                    androidx.compose.material3.ListItem(
-                        headlineContent = { Text(stringResource(R.string.anim_source_file)) },
-                        supportingContent = { Text(stringResource(R.string.anim_source_file_hint)) },
-                        leadingContent = { Icon(androidx.compose.material.icons.Icons.Rounded.FolderOpen, null) },
-                        modifier = Modifier.clickable {
-                            chooseAnimatedSource = false
-                            runCatching { animFilePicker.launch(arrayOf("video/*", "image/gif", "image/webp")) }
-                        },
-                    )
-                    androidx.compose.material3.ListItem(
-                        headlineContent = { Text(stringResource(R.string.anim_source_web)) },
-                        supportingContent = { Text(stringResource(R.string.anim_source_web_hint)) },
-                        leadingContent = { Icon(androidx.compose.material.icons.Icons.Rounded.Gif, null) },
-                        modifier = Modifier.clickable { chooseAnimatedSource = false; onSearchGifs() },
-                    )
+                    if (pack.animated) {
+                        Source(R.string.src_gallery_video, R.string.src_gallery_video_anim_hint, Icons.Rounded.VideoLibrary) { openGallery(video = true) }
+                        Source(R.string.anim_source_file, R.string.anim_source_file_hint, Icons.Rounded.FolderOpen) {
+                            runCatching { filePicker.launch(arrayOf("video/*", "image/gif", "image/webp")) }
+                        }
+                        Source(R.string.anim_source_web, R.string.anim_source_web_hint, androidx.compose.material.icons.Icons.Rounded.Gif) { onSearchGifs() }
+                    } else {
+                        Source(R.string.src_gallery_photo, R.string.src_gallery_photo_hint, Icons.Rounded.Image) { openGallery(video = false) }
+                        Source(R.string.src_gallery_video, R.string.src_gallery_video_static_hint, Icons.Rounded.VideoLibrary) { openGallery(video = true) }
+                        Source(R.string.src_file, R.string.src_file_hint, Icons.Rounded.FolderOpen) {
+                            runCatching { filePicker.launch(arrayOf("image/*", "video/*")) }
+                        }
+                    }
                 }
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { chooseAnimatedSource = false }) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = { chooseSource = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

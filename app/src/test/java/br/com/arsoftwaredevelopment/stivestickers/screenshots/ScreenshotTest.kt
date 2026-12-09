@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.arsoftwaredevelopment.stivestickers.data.PackRepository
@@ -92,13 +93,13 @@ class ScreenshotTest {
 
     @Test fun packFull() {
         val id = samplePacks()
-        shot("pack") { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}, {}) } }
+        shot("pack") { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}, {}, {}) } }
     }
 
     @Test fun packEmpty() {
         samplePacks()
         val id = PackRepository.snapshot().first { it.name == "Stive wonder" }.id
-        shot("pack_empty") { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}, {}) } }
+        shot("pack_empty") { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}, {}, {}) } }
     }
 
     @Test fun editor() {
@@ -138,6 +139,17 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1500)
         com.github.takahirom.roborazzi.captureScreenRoboImage("$out/video_frame.png")
+    }
+
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    @Test fun packSources() {
+        val id = samplePacks()
+        compose.setContent { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}, {}, {}) } }
+        compose.waitForIdle()
+        compose.onNode(androidx.compose.ui.test.hasText("New sticker")).performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(800)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("$out/pack_sources.png")
     }
 
     @Test fun about() {

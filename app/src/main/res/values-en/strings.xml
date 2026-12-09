@@ -194,4 +194,11 @@
     <string name="pack_empty_tip_title">Start here</string>
     <string name="pack_empty_tip_text">Cut out a photo or GIF. WhatsApp needs at least 3 stickers.</string>
     <string name="pack_empty_hint">Empty pack</string>
+    <string name="src_gallery_photo">Photo from gallery</string>
+    <string name="src_gallery_photo_hint">Opens your phone\'s gallery app</string>
+    <string name="src_gallery_video">Video from gallery</string>
+    <string name="src_gallery_video_static_hint">You pick the frame that becomes the sticker</string>
+    <string name="src_gallery_video_anim_hint">Opens your phone\'s gallery app</string>
+    <string name="src_file">File on your phone</string>
+    <string name="src_file_hint">Photo or video from any folder (Downloads, WhatsApp, Drive…)</string>
 </resources>

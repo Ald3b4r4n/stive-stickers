@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
                                 packId = screen.packId,
                                 onBack = ::pop,
                                 onNewSticker = { push(Screen.Editor(screen.packId)) },
+                                onNewStickerFrom = { uri -> push(Screen.Editor(screen.packId, uri)) },
                                 onNewAnimated = { push(Screen.AnimatedEditor(screen.packId)) },
                                 onNewAnimatedFrom = { uri -> push(Screen.AnimatedEditor(screen.packId, uri)) },
                                 onSearchGifs = { push(Screen.GifBrowser(screen.packId)) },
@@ -140,15 +141,21 @@ class MainActivity : ComponentActivity() {
         handleShareIntent(intent)
     }
 
+    /** Mídia recebida por "Compartilhar" (SEND) ou "Abrir com"/"Editar com" (VIEW/EDIT) da galeria. */
     private fun handleShareIntent(intent: Intent?) {
-        val type = intent?.type ?: return
-        if (intent.action != Intent.ACTION_SEND || !(type.startsWith("image/") || type.startsWith("video/"))) return
-        val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        intent ?: return
+        val uri: Uri? = when (intent.action) {
+            Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+            Intent.ACTION_VIEW, Intent.ACTION_EDIT -> intent.data
+            else -> null
         }
+        val type = intent.type ?: uri?.let { runCatching { contentResolver.getType(it) }.getOrNull() } ?: return
+        if (!(type.startsWith("image/") || type.startsWith("video/"))) return
         if (uri != null) {
             sharedIsAnimated = type.startsWith("video/") || type == "image/gif"
             sharedImage = uri

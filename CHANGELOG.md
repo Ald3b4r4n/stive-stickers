@@ -3,6 +3,13 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.4.0] - 2026-12-09
+
+### Adicionado
+- **Escolher direto no app de galeria do celular**: "Nova figurinha" agora abre um menu com *Foto da galeria*, *Vídeo da galeria* e *Arquivo do celular* (pacote estático) ou *Vídeo da galeria*, *Arquivo do celular* e *Buscar GIF na internet* (pacote animado). A galeria escolhida abre no próprio app de galeria do aparelho.
+- **"Abrir com" e "Editar com" na galeria**: além de "Compartilhar", fotos e vídeos podem ser abertos no Stive Stickers direto pelo app de galeria ou pelo gerenciador de arquivos.
+- Vídeos e GIFs compartilhados ou abertos podem ir para qualquer pacote: no animado viram figurinha animada; no estático, você escolhe o quadro.
+
 ## [1.3.1] - 2026-12-07
 
 ### Corrigido

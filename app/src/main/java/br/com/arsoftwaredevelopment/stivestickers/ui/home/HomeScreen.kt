@@ -182,11 +182,16 @@ fun HomeScreen(
             initialName = "",
             initialPublisher = lastPublisher(context),
             onDismiss = { showCreate = false; createForShared = false },
-            // Mídia animada recebida: o pacote precisa ser animado (sem escolha).
-            animatedOption = if (createForShared && sharedIsAnimated) null else false,
+            // Vídeo/GIF recebido: pode virar pacote animado (padrão) ou estático (escolhe um quadro).
+            // Foto recebida: o pacote só pode ser estático.
+            animatedOption = when {
+                !createForShared -> false
+                sharedIsAnimated -> true
+                else -> null
+            },
             onConfirm = { name, publisher, animatedChoice ->
                 saveLastPublisher(context, publisher)
-                val animated = if (createForShared && sharedIsAnimated) true else animatedChoice
+                val animated = if (createForShared && !sharedIsAnimated) false else animatedChoice
                 val pack = PackRepository.createPack(name, publisher, animated)
                 showCreate = false
                 if (createForShared && sharedImage != null) {
@@ -205,7 +210,7 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = onSharedImageConsumed,
             title = {
-                Text(stringResource(if (sharedIsAnimated) R.string.pick_animated_pack_title else R.string.pick_pack_title))
+                Text(stringResource(R.string.pick_pack_title))
             },
             text = {
                 LazyColumn(Modifier.height(320.dp)) {
@@ -216,10 +221,14 @@ fun HomeScreen(
                             modifier = Modifier.clickable { createForShared = true; showCreate = true },
                         )
                     }
-                    items(packs.filter { !it.isFull && it.animated == sharedIsAnimated }, key = { it.id }) { p ->
+                    // Vídeo/GIF vale para os dois tipos: no estático, escolhe-se um quadro.
+                    items(packs.filter { !it.isFull && (sharedIsAnimated || !it.animated) }, key = { it.id }) { p ->
                         ListItem(
                             headlineContent = { Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text(pluralStringResource(R.plurals.stickers_count, p.stickers.size, p.stickers.size)) },
+                            supportingContent = {
+                                val count = pluralStringResource(R.plurals.stickers_count, p.stickers.size, p.stickers.size)
+                                Text(if (sharedIsAnimated) count + " · " + stringResource(if (p.animated) R.string.pack_type_animated else R.string.pack_type_static) else count)
+                            },
                             leadingContent = {
                                 StickerImage(
                                     p.trayFileName?.let { PackRepository.stickerFile(p.id, it) },
