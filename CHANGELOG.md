@@ -3,6 +3,11 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.6.1] - 2026-12-09
+
+### Alterado
+- **Rabinho do balão em qualquer direção**: com o balão selecionado, arraste a bolinha amarela na ponta até quem está falando (por exemplo, a boca) — o rabinho estica e gira até lá, nos balões de fala e de pensamento. Também há atalhos de direção (↙ ↓ ↘ ← → ↖ ↑ ↗). A ponta fica presa no lugar escolhido mesmo quando o balão é movido.
+
 ## [1.6.0] - 2026-12-09
 
 ### Adicionado

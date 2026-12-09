@@ -120,6 +120,24 @@ internal fun ComposeStage(
                                 return@awaitEachGesture
                             }
                         }
+                        // Alça da ponta do balão: arrastar muda a direção do rabinho.
+                        val tip = sel?.let { StickerRenderer.tailTipAbsolute(it) }
+                        if (sel != null && tip != null &&
+                            hypot(down.position.x - tip.x * w, down.position.y - tip.y * w) <= 26.dp.toPx()
+                        ) {
+                            down.consume()
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!c.pressed) break
+                                val nx = (c.position.x / w).coerceIn(0f, 1f)
+                                val ny = (c.position.y / w).coerceIn(0f, 1f)
+                                s = s.copy(texts = s.texts.map { if (it.id == sel.id) it.copy(tailX = nx, tailY = ny) else it })
+                                update(s)
+                                c.consume()
+                            }
+                            return@awaitEachGesture
+                        }
                         val target = StickerRenderer.hitText(s, w, down.position.x, down.position.y, 10.dp.toPx())?.id
                         if (target != currentSel) select(target)
                         var moving = false
@@ -205,6 +223,15 @@ private fun drawSelection(canvas: android.graphics.Canvas, item: TextItem, size:
     canvas.drawLine(cx - d, cy - d, cx + d, cy + d, x)
     canvas.drawLine(cx - d, cy + d, cx + d, cy - d, x)
     canvas.restore()
+    // Alça da ponta do balão
+    StickerRenderer.tailTipAbsolute(item)?.let { t ->
+        val tx = t.x * size; val ty = t.y * size
+        canvas.drawCircle(tx, ty, 11 * density, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Brand.Lemon.toArgb() })
+        canvas.drawCircle(tx, ty, 11 * density, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 2.5f * density; color = Brand.Ink.toArgb()
+        })
+        canvas.drawCircle(tx, ty, 3 * density, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Brand.Ink.toArgb() })
+    }
 }
 
 // ------------------------------------------------------------------------------------
@@ -220,6 +247,12 @@ internal fun newTextItem(spec: StickerSpec, text: String, balloon: Boolean): Tex
         color = android.graphics.Color.BLACK, accent = android.graphics.Color.WHITE, kind = TextKind.BUBBLE,
     ) else TextItem(id = id, text = text, y = (0.84f - n * 0.1f).coerceAtLeast(0.12f))
 }
+
+/** Direções prontas para a ponta do balão (seta e direção x,y). */
+private val TAIL_PRESETS = listOf(
+    "↙" to (-1 to 1), "↓" to (0 to 1), "↘" to (1 to 1), "←" to (-1 to 0),
+    "→" to (1 to 0), "↖" to (-1 to -1), "↑" to (0 to -1), "↗" to (1 to -1),
+)
 
 private val boxedKinds = setOf(TextKind.BOX, TextKind.BUBBLE, TextKind.THOUGHT)
 
@@ -359,9 +392,23 @@ internal fun TextTools(
         }
         if (item.kind == TextKind.BUBBLE || item.kind == TextKind.THOUGHT) {
             Label(R.string.bubble_tail)
-            ChipRow(listOf(false, true), selected = item.tailRight, label = {
-                stringResource(if (it) R.string.tail_right else R.string.tail_left)
-            }) { onChange(item.copy(tailRight = it)) }
+            Text(
+                stringResource(R.string.bubble_tail_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TAIL_PRESETS.forEach { (arrow, dir) ->
+                    PopChip(
+                        selected = false,
+                        onClick = {
+                            val t = StickerRenderer.tailPreset(item, dir.first, dir.second)
+                            onChange(item.copy(tailX = t.x, tailY = t.y))
+                        },
+                        label = { Text(arrow, style = MaterialTheme.typography.titleMedium) },
+                    )
+                }
+            }
         }
 
         Label(R.string.text_size)

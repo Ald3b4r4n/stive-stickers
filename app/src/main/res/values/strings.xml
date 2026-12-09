@@ -98,7 +98,8 @@
     <string name="accent_shadow">Cor da sombra</string>
     <string name="accent_box">Cor da caixa</string>
     <string name="accent_bubble">Cor do balão</string>
-    <string name="bubble_tail">Ponta do balão</string>
+    <string name="bubble_tail">Direção do rabinho</string>
+    <string name="bubble_tail_hint">Arraste a bolinha amarela na ponta do balão até quem está falando (por exemplo, a boca), ou escolha uma direção:</string>
     <string name="tail_left">Esquerda</string>
     <string name="tail_right">Direita</string>
     <string name="rotate">Girar</string>

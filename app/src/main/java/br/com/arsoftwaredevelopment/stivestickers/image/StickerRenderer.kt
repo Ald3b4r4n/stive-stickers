@@ -36,8 +36,11 @@ data class TextItem(
     val kind: TextKind = TextKind.OUTLINE,
     val font: TextFont = TextFont.BOLD,
     val italic: Boolean = false,
-    /** Ponta do balão para a direita (false = esquerda). */
+    /** Ponta padrão do balão para a direita (false = esquerda), usada até o usuário arrastá-la. */
     val tailRight: Boolean = false,
+    /** Ponta do balão no quadro (0–1), quando escolhida pelo usuário; fica parada ao mover o balão. */
+    val tailX: Float? = null,
+    val tailY: Float? = null,
 )
 
 /** Posição/zoom/rotação da imagem e os textos por cima, em unidades relativas ao quadro. */
@@ -95,6 +98,8 @@ object StickerRenderer {
         /** Área ocupada (inclui caixa/balão); usada para tocar e selecionar. */
         val bounds: RectF,
         val bubble: Path?,
+        /** Corpo do balão (sem o rabinho). */
+        val bubbleBody: RectF? = null,
     )
 
     fun layout(item: TextItem, size: Float): TextLayout {
@@ -114,40 +119,122 @@ object StickerRenderer {
         val textRect = RectF(-textW / 2, -textH / 2, textW / 2, textH / 2)
         val pad = textPx * 0.42f
         var bubble: Path? = null
+        var bubbleBody: RectF? = null
         val bounds = when (item.kind) {
             TextKind.BOX -> RectF(textRect).apply { inset(-pad, -pad * 0.7f) }
             TextKind.BUBBLE -> {
                 val body = RectF(textRect).apply { inset(-pad * 1.2f, -pad) }
                 val radius = min(body.height() / 2, textPx * 1.1f)
                 val p = Path().apply { addRoundRect(body, radius, radius, Path.Direction.CW) }
-                val dir = if (item.tailRight) 1f else -1f
-                val baseX = body.centerX() + dir * body.width() * 0.18f
-                val baseW = min(body.width() * 0.16f, textPx * 0.9f)
-                val tip = PointF(body.centerX() + dir * body.width() * 0.42f, body.bottom + textPx * 0.95f)
-                val tail = Path().apply {
-                    moveTo(baseX - baseW / 2, body.bottom - 2f)
-                    lineTo(tip.x, tip.y)
-                    lineTo(baseX + baseW / 2, body.bottom - 2f)
-                    close()
+                bubbleBody = body
+                val tip = tailTip(item, size, body, textPx)
+                val e = edgeTowards(body, tip)
+                if (e != null) {
+                    // Base do rabinho um pouco para dentro do corpo, para emendar sem degrau.
+                    val (dx, dy) = e.second
+                    val inner = PointF(body.centerX() + (e.first.x - body.centerX()) * 0.72f, body.centerY() + (e.first.y - body.centerY()) * 0.72f)
+                    val baseW = min(min(body.width(), body.height()) * 0.5f, textPx * 0.95f)
+                    val px = -dy * baseW / 2; val py = dx * baseW / 2
+                    val tail = Path().apply {
+                        moveTo(inner.x + px, inner.y + py)
+                        // Lados levemente curvos, como nos quadrinhos.
+                        quadTo(e.first.x + px * 0.35f, e.first.y + py * 0.35f, tip.x, tip.y)
+                        quadTo(e.first.x - px * 0.6f, e.first.y - py * 0.6f, inner.x - px, inner.y - py)
+                        close()
+                    }
+                    p.op(tail, Path.Op.UNION)
                 }
-                p.op(tail, Path.Op.UNION)
                 bubble = p
-                RectF(body).apply { union(tip.x, tip.y) }
+                RectF(body) // o rabinho tem alça própria; tocar nele não seleciona
             }
             TextKind.THOUGHT -> {
                 val body = RectF(textRect).apply { inset(-pad * 1.8f, -pad * 1.4f) }
                 val p = cloud(body, textPx)
-                val dir = if (item.tailRight) 1f else -1f
-                val c1 = PointF(body.centerX() + dir * body.width() * 0.28f, body.bottom + textPx * 0.35f)
-                val c2 = PointF(body.centerX() + dir * body.width() * 0.40f, body.bottom + textPx * 0.85f)
-                p.addCircle(c1.x, c1.y, textPx * 0.24f, Path.Direction.CW)
-                p.addCircle(c2.x, c2.y, textPx * 0.14f, Path.Direction.CW)
+                val cloudBounds = RectF().also { p.computeBounds(it, true) }
+                bubbleBody = body
+                val tip = tailTip(item, size, body, textPx)
+                val e = edgeTowards(body, tip)
+                if (e != null) {
+                    val from = e.first
+                    fun at(f: Float) = PointF(from.x + (tip.x - from.x) * f, from.y + (tip.y - from.y) * f)
+                    val c1 = at(0.3f); val c2 = at(0.68f)
+                    p.addCircle(c1.x, c1.y, textPx * 0.24f, Path.Direction.CW)
+                    p.addCircle(c2.x, c2.y, textPx * 0.16f, Path.Direction.CW)
+                    p.addCircle(tip.x, tip.y, textPx * 0.09f, Path.Direction.CW)
+                }
                 bubble = p
-                RectF().also { p.computeBounds(it, true) }
+                cloudBounds
             }
             else -> RectF(textRect).apply { inset(-textPx * 0.12f, -textPx * 0.12f) }
         }
-        return TextLayout(lines, paint, lineHeight, textRect, bounds, bubble)
+        return TextLayout(lines, paint, lineHeight, textRect, bounds, bubble, bubbleBody)
+    }
+
+    /** Ponta do balão em coordenadas locais (centro no texto, sem rotação). */
+    private fun tailTip(item: TextItem, size: Float, body: RectF, textPx: Float): PointF {
+        if (item.tailX == null || item.tailY == null) {
+            val dir = if (item.tailRight) 1f else -1f
+            return PointF(body.centerX() + dir * body.width() * 0.42f, body.bottom + textPx * 0.95f)
+        }
+        val dx = (item.tailX - item.x) * size
+        val dy = (item.tailY - item.y) * size
+        val a = Math.toRadians(-item.rotation.toDouble())
+        return PointF((dx * cos(a) - dy * sin(a)).toFloat(), (dx * sin(a) + dy * cos(a)).toFloat())
+    }
+
+    /** Ponto da borda de [body] na direção de [tip] e a direção unitária; null se a ponta está dentro. */
+    private fun edgeTowards(body: RectF, tip: PointF): Pair<PointF, Pair<Float, Float>>? {
+        if (body.contains(tip.x, tip.y)) return null
+        val cx = body.centerX(); val cy = body.centerY()
+        val vx = tip.x - cx; val vy = tip.y - cy
+        val len = kotlin.math.hypot(vx, vy).takeIf { it > 0f } ?: return null
+        val dx = vx / len; val dy = vy / len
+        val t = min(
+            if (dx != 0f) body.width() / 2 / kotlin.math.abs(dx) else Float.MAX_VALUE,
+            if (dy != 0f) body.height() / 2 / kotlin.math.abs(dy) else Float.MAX_VALUE,
+        )
+        return PointF(cx + dx * t, cy + dy * t) to (dx to dy)
+    }
+
+    /** Ponta do balão no quadro (0–1), para desenhar a alça de arrastar; null se não for balão. */
+    fun tailTipAbsolute(item: TextItem): PointF? {
+        if (item.kind != TextKind.BUBBLE && item.kind != TextKind.THOUGHT) return null
+        if (item.tailX != null && item.tailY != null) return PointF(item.tailX, item.tailY)
+        val l = layout(item, 1f)
+        val body = l.bubbleBody ?: return null
+        val local = tailTip(item, 1f, body, item.size)
+        val a = Math.toRadians(item.rotation.toDouble())
+        return PointF(
+            (item.x + local.x * cos(a) - local.y * sin(a)).toFloat(),
+            (item.y + local.x * sin(a) + local.y * cos(a)).toFloat(),
+        )
+    }
+
+    /**
+     * Ponta do balão numa direção pronta ([ux], [uy] em -1, 0 ou 1; ex.: -1,1 = embaixo à esquerda),
+     * em coordenadas do quadro (0–1).
+     */
+    fun tailPreset(item: TextItem, ux: Int, uy: Int): PointF {
+        val base = item.copy(tailX = null, tailY = null)
+        val body = layout(base, 1f).bubbleBody ?: RectF(-0.1f, -0.05f, 0.1f, 0.05f)
+        val t = item.size
+        val lx = when {
+            ux < 0 && uy == 0 -> body.left - t * 1.1f
+            ux > 0 && uy == 0 -> body.right + t * 1.1f
+            ux < 0 -> body.centerX() - body.width() * 0.42f
+            ux > 0 -> body.centerX() + body.width() * 0.42f
+            else -> body.centerX()
+        }
+        val ly = when {
+            uy > 0 -> body.bottom + t * 0.95f
+            uy < 0 -> body.top - t * 0.95f
+            else -> body.centerY() + body.height() * 0.15f
+        }
+        val a = Math.toRadians(item.rotation.toDouble())
+        return PointF(
+            (item.x + lx * cos(a) - ly * sin(a)).toFloat().coerceIn(0f, 1f),
+            (item.y + lx * sin(a) + ly * cos(a)).toFloat().coerceIn(0f, 1f),
+        )
     }
 
     /** Contorno "nuvem" de balão de pensamento: elipse com bordas arredondadas em ondas. */

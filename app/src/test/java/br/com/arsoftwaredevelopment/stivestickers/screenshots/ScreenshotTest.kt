@@ -149,7 +149,7 @@ class ScreenshotTest {
         val spec = br.com.arsoftwaredevelopment.stivestickers.image.StickerSpec(
             texts = listOf(
                 I(1, "galopeeeira", y = 0.86f, size = 0.12f, kind = K.OUTLINE, font = F.HEAVY),
-                I(2, "Bom dia, grupo!", x = 0.34f, y = 0.16f, size = 0.07f, color = Color.BLACK, accent = Color.WHITE, kind = K.BUBBLE),
+                I(2, "Bom dia, grupo!", x = 0.3f, y = 0.14f, size = 0.07f, color = Color.BLACK, accent = Color.WHITE, kind = K.BUBBLE, tailX = 0.47f, tailY = 0.4f),
                 I(3, "hmm...", x = 0.76f, y = 0.2f, size = 0.06f, color = Color.BLACK, accent = 0xFFFFD60A.toInt(), kind = K.THOUGHT, tailRight = false, font = F.HAND),
                 I(4, "SEXTOU", x = 0.5f, y = 0.55f, size = 0.09f, color = Color.WHITE, accent = 0xFFFF3B30.toInt(), kind = K.BOX, rotation = -8f),
             )

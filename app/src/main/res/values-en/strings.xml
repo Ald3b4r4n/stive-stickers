@@ -89,7 +89,8 @@
     <string name="accent_shadow">Shadow color</string>
     <string name="accent_box">Box color</string>
     <string name="accent_bubble">Balloon color</string>
-    <string name="bubble_tail">Balloon tail</string>
+    <string name="bubble_tail">Tail direction</string>
+    <string name="bubble_tail_hint">Drag the yellow dot at the tip of the balloon to whoever is speaking (the mouth, for example), or pick a direction:</string>
     <string name="tail_left">Left</string>
     <string name="tail_right">Right</string>
     <string name="rotate">Rotate</string>
