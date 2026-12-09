@@ -84,9 +84,13 @@ object PackRepository {
         if (updated.trayFileName == null) writeTray(updated, fileName) else updated
     }
 
-    fun deleteSticker(packId: String, fileName: String) = mutate(packId) { pack ->
-        stickerFile(packId, fileName).delete()
-        val remaining = pack.stickers.filterNot { it.fileName == fileName }
+    fun deleteSticker(packId: String, fileName: String) = deleteStickers(packId, setOf(fileName))
+
+    /** Exclui várias figurinhas de uma vez (uma única atualização para o WhatsApp). */
+    fun deleteStickers(packId: String, fileNames: Set<String>) = mutate(packId) { pack ->
+        if (fileNames.isEmpty()) return@mutate pack
+        fileNames.forEach { stickerFile(packId, it).delete() }
+        val remaining = pack.stickers.filterNot { it.fileName in fileNames }
         val updated = pack.copy(stickers = remaining, imageDataVersion = pack.imageDataVersion + 1)
         when {
             remaining.isEmpty() -> {

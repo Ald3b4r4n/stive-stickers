@@ -6,6 +6,16 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -125,6 +135,10 @@ fun PackScreen(
     var refreshTick by remember { mutableIntStateOf(0) }
     var addedToWhatsApp by remember { mutableStateOf(false) }
     var chooseSource by remember { mutableStateOf(false) }
+    // Seleção de várias figurinhas (null = fora do modo de seleção).
+    var picking by remember { mutableStateOf<Set<String>?>(null) }
+    var confirmDeleteMany by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     fun openPicked(uri: android.net.Uri) { if (pack?.animated == true) onNewAnimatedFrom(uri) else onNewStickerFrom(uri) }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) openPicked(uri)
@@ -177,6 +191,15 @@ fun PackScreen(
         return
     }
 
+    BackHandler(enabled = picking != null) { picking = null }
+    // Figurinhas excluídas por outro caminho saem da seleção.
+    LaunchedEffect(pack.stickers) {
+        val sel = picking ?: return@LaunchedEffect
+        val existing = pack.stickers.map { it.fileName }.toSet()
+        if (!existing.containsAll(sel)) picking = sel intersect existing
+        if (existing.isEmpty()) picking = null
+    }
+
     fun launchAdd(pkg: String) {
         runCatching { launcher.launch(WhatsAppHelper.buildAddIntent(pack, pkg)) }
             .onFailure { scope.launch { snackbar.showSnackbar(msgNotInstalled) } }
@@ -195,14 +218,50 @@ fun PackScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
+            val sel = picking
+            if (sel != null) TopAppBar(
+                title = { Text(pluralStringResource(R.plurals.stickers_selected, sel.size, sel.size)) },
+                navigationIcon = {
+                    IconButton(onClick = { picking = null }) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel)) }
+                },
+                actions = {
+                    val all = pack.stickers.map { it.fileName }.toSet()
+                    TextButton(onClick = { picking = if (sel.size == all.size) emptySet() else all }) {
+                        Text(stringResource(if (sel.size == all.size && all.isNotEmpty()) R.string.select_none else R.string.select_all))
+                    }
+                    IconButton(onClick = { confirmDeleteMany = true }, enabled = sel.isNotEmpty()) {
+                        Icon(
+                            Icons.Rounded.Delete, stringResource(R.string.delete_selected),
+                            tint = if (sel.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Brand.Lemon.copy(alpha = 0.35f)),
+            ) else TopAppBar(
                 title = { Text(pack.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
+                    if (pack.stickers.isNotEmpty()) {
+                        IconButton(onClick = { picking = emptySet() }) { Icon(Icons.Rounded.Checklist, stringResource(R.string.select_stickers)) }
+                    }
                     IconButton(onClick = { showEdit = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit_pack)) }
-                    IconButton(onClick = { showDelete = true }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_options)) }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            if (pack.stickers.isNotEmpty()) DropdownMenuItem(
+                                text = { Text(stringResource(R.string.select_stickers)) },
+                                leadingIcon = { Icon(Icons.Rounded.Checklist, null) },
+                                onClick = { menuOpen = false; picking = emptySet() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.delete_pack), color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Rounded.DeleteForever, null, tint = MaterialTheme.colorScheme.error) },
+                                onClick = { menuOpen = false; showDelete = true },
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -223,7 +282,16 @@ fun PackScreen(
                         onAddToWhatsApp = ::addToWhatsApp,
                     )
                 }
-                item {
+                if (picking == null && pack.stickers.size >= 2) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            stringResource(R.string.select_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (picking == null) item {
                     AddTile(
                         enabled = !pack.isFull,
                         onClick = { chooseSource = true },
@@ -233,13 +301,29 @@ fun PackScreen(
                     item(span = { GridItemSpan(maxOf(1, maxLineSpan - 1)) }) { EmptyPackTip() }
                 }
                 items(pack.stickers, key = { it.fileName }) { s ->
-                    Surface(
-                        onClick = { selected = s },
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color.Transparent,
-                        modifier = Modifier.aspectRatio(1f),
+                    val sel = picking
+                    val isPicked = sel != null && s.fileName in sel
+                    Box(
+                        Modifier
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(18.dp))
+                            .combinedClickable(
+                                onClick = {
+                                    if (sel == null) selected = s
+                                    else picking = if (isPicked) sel - s.fileName else sel + s.fileName
+                                },
+                                onLongClick = {
+                                    picking = (sel ?: emptySet()).let { if (isPicked) it - s.fileName else it + s.fileName }
+                                },
+                            ),
                     ) {
-                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).stickerBackground().border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))) {
+                        Box(
+                            Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).stickerBackground().border(
+                                if (isPicked) 3.dp else 1.5.dp,
+                                if (isPicked) popInk() else MaterialTheme.colorScheme.outlineVariant,
+                                RoundedCornerShape(18.dp),
+                            )
+                        ) {
                             val f = PackRepository.stickerFile(pack.id, s.fileName)
                             if (pack.animated) AnimatedStickerImage(f, Modifier.fillMaxSize())
                             else StickerImage(f, Modifier.fillMaxSize())
@@ -249,6 +333,18 @@ fun PackScreen(
                                     fontSize = 14.sp,
                                     modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
                                 )
+                            }
+                            if (sel != null) {
+                                if (!isPicked) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.35f)))
+                                // Marcador de seleção
+                                Box(
+                                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape)
+                                        .background(if (isPicked) Brand.Lemon else Color.White.copy(alpha = 0.85f))
+                                        .border(2.dp, popInk(), CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (isPicked) Icon(Icons.Rounded.Check, null, tint = Brand.Ink, modifier = Modifier.size(16.dp))
+                                }
                             }
                         }
                     }
@@ -330,6 +426,29 @@ fun PackScreen(
             },
             confirmButton = {},
             dismissButton = { TextButton(onClick = { chooseWhatsApp = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (confirmDeleteMany) {
+        val sel = picking.orEmpty()
+        val remaining = pack.stickers.size - sel.size
+        val msgDeleted = pluralStringResource(R.plurals.stickers_deleted, sel.size, sel.size)
+        ConfirmDialog(
+            title = pluralStringResource(R.plurals.delete_stickers_confirm, sel.size, sel.size),
+            message = buildString {
+                append(stringResource(R.string.cannot_undo))
+                if (remaining in 1 until StickerLimits.MIN_STICKERS) append("\n\n").append(stringResource(R.string.delete_below_min, remaining))
+                if (remaining == 0) append("\n\n").append(stringResource(R.string.delete_all_stickers_note))
+            },
+            confirmLabel = stringResource(R.string.delete),
+            onDismiss = { confirmDeleteMany = false },
+            onConfirm = {
+                confirmDeleteMany = false
+                picking = null
+                scope.launch {
+                    withContext(Dispatchers.IO) { PackRepository.deleteStickers(pack.id, sel) }
+                    snackbar.showSnackbar(msgDeleted)
+                }
+            },
         )
     }
     selected?.let { s ->

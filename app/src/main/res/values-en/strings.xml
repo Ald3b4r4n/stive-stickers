@@ -248,4 +248,26 @@
     <string name="src_gallery_video_anim_hint">Opens your phone\'s gallery app</string>
     <string name="src_file">File on your phone</string>
     <string name="src_file_hint">Photo or video from any folder (Downloads, WhatsApp, Drive…)</string>
+    <string name="select_stickers">Select stickers</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">Clear selection</string>
+    <string name="delete_selected">Delete selected</string>
+    <string name="more_options">More options</string>
+    <string name="delete_pack">Delete pack</string>
+    <string name="cannot_undo">This cannot be undone.</string>
+    <string name="select_hint">Touch and hold a sticker to select several and delete them at once.</string>
+    <string name="delete_below_min">The pack will have %1$d sticker(s) left. WhatsApp requires at least 3, so it can only be sent again after you add more.</string>
+    <string name="delete_all_stickers_note">The pack will be empty but will still exist. To delete the whole pack, use ⋮ → Delete pack.</string>
+    <plurals name="stickers_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="delete_stickers_confirm">
+        <item quantity="one">Delete %1$d sticker?</item>
+        <item quantity="other">Delete %1$d stickers?</item>
+    </plurals>
+    <plurals name="stickers_deleted">
+        <item quantity="one">%1$d sticker deleted</item>
+        <item quantity="other">%1$d stickers deleted</item>
+    </plurals>
 </resources>

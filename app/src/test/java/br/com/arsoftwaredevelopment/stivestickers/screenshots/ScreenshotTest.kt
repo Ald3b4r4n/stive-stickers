@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.arsoftwaredevelopment.stivestickers.data.PackRepository
@@ -244,6 +246,25 @@ class ScreenshotTest {
         // As miniaturas carregam em segundo plano depois de um pequeno atraso.
         repeat(4) { compose.mainClock.advanceTimeBy(500); Thread.sleep(300); compose.waitForIdle() }
         compose.onRoot().captureRoboImage("$out/clip_player.png")
+    }
+
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    @Test fun packSelect() {
+        val id = samplePacks()
+        compose.setContent { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}, {}, {}) } }
+        compose.waitForIdle()
+        val tiles = compose.onAllNodes(androidx.compose.ui.test.hasText("😀"))
+        tiles[0].performTouchInput { longClick() }
+        compose.waitForIdle()
+        tiles[2].performClick()
+        tiles[3].performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(800)
+        compose.onRoot().captureRoboImage("$out/pack_select.png")
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Delete selected")).performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("$out/pack_select_confirm.png")
     }
 
     @Test fun about() {

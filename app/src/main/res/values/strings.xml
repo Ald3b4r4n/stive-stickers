@@ -260,4 +260,26 @@
     <string name="src_gallery_video_anim_hint">Abre o app de galeria do celular</string>
     <string name="src_file">Arquivo do celular</string>
     <string name="src_file_hint">Foto ou vídeo de qualquer pasta (Downloads, WhatsApp, Drive…)</string>
+    <string name="select_stickers">Selecionar figurinhas</string>
+    <string name="select_all">Selecionar tudo</string>
+    <string name="select_none">Limpar seleção</string>
+    <string name="delete_selected">Excluir selecionadas</string>
+    <string name="more_options">Mais opções</string>
+    <string name="delete_pack">Excluir pacote</string>
+    <string name="cannot_undo">Isso não pode ser desfeito.</string>
+    <string name="select_hint">Toque e segure uma figurinha para selecionar várias e excluir de uma vez.</string>
+    <string name="delete_below_min">O pacote vai ficar com %1$d figurinha(s). O WhatsApp exige pelo menos 3, então ele só poderá ser enviado de novo quando você adicionar mais.</string>
+    <string name="delete_all_stickers_note">O pacote vai ficar vazio, mas continua existindo. Para apagar o pacote inteiro, use ⋮ → Excluir pacote.</string>
+    <plurals name="stickers_selected">
+        <item quantity="one">%1$d selecionada</item>
+        <item quantity="other">%1$d selecionadas</item>
+    </plurals>
+    <plurals name="delete_stickers_confirm">
+        <item quantity="one">Excluir %1$d figurinha?</item>
+        <item quantity="other">Excluir %1$d figurinhas?</item>
+    </plurals>
+    <plurals name="stickers_deleted">
+        <item quantity="one">%1$d figurinha excluída</item>
+        <item quantity="other">%1$d figurinhas excluídas</item>
+    </plurals>
 </resources>

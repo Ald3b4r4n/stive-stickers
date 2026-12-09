@@ -44,6 +44,7 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 - 🔎 **Navegador interno de GIFs**: pesquise no Tenor, GIPHY ou Google Imagens e transforme o GIF em figurinha com um toque.
 - 🔊 **Figurinha com som**: prepara o vídeo (até 5 s, quadrado 512×512, com áudio) para o criador de figurinhas do próprio WhatsApp. Veja a [observação abaixo](#figurinhas-com-som).
 - 📦 **Pacotes** estáticos ou animados, de 3 a 30 figurinhas, com ícone gerado automaticamente (dá para escolher outro).
+- 🗑️ **Excluir figurinhas** uma a uma ou várias de uma vez: toque e segure para selecionar.
 - ✅ **Envio para WhatsApp e WhatsApp Business**, com aviso quando o pacote já foi adicionado.
 - 📤 **Compartilhar** figurinhas soltas e **receber imagens, vídeos e GIFs** pelo menu "Compartilhar" de outros apps.
 - 🔄 **Atualização pelo próprio app**: avisa quando há versão nova, baixa do GitHub, confere o SHA-256 e a assinatura e abre o instalador do Android.
@@ -196,6 +197,7 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 - 🔎 **Built-in GIF browser**: search Tenor, GIPHY or Google Images and turn a GIF into a sticker with one tap.
 - 🔊 **Sticker with sound**: prepares a video (up to 5 s, square 512×512, with audio) for WhatsApp's own sticker maker. See the [note below](#stickers-with-sound).
 - 📦 **Static or animated packs** of 3 to 30 stickers, with an auto-generated tray icon (you can pick another one).
+- 🗑️ **Delete stickers** one by one or several at once: touch and hold to select.
 - ✅ **Send to WhatsApp and WhatsApp Business**, with a notice when a pack is already added.
 - 📤 **Share** single stickers and **receive images, videos and GIFs** from other apps' "Share" menu.
 - 🔄 **In-app updates**: notifies you of new versions, downloads from GitHub, verifies the SHA-256 and signature and opens the Android installer.

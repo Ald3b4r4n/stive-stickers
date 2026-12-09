@@ -3,6 +3,14 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.7.0] - 2026-12-09
+
+### Adicionado
+- **Excluir uma ou várias figurinhas do pacote**: toque e segure uma figurinha (ou use o botão de seleção no topo) para entrar no modo de seleção, marque quantas quiser, use *Selecionar tudo* se precisar, e exclua de uma vez. O aviso de confirmação diz quando o pacote vai ficar com menos de 3 figurinhas (mínimo do WhatsApp).
+
+### Alterado
+- *Excluir pacote* foi para o menu ⋮ do topo, para não ser confundido com excluir figurinhas.
+
 ## [1.6.1] - 2026-12-09
 
 ### Alterado
