@@ -3,6 +3,18 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.6.0] - 2026-12-09
+
+### Adicionado
+- **Cortar a imagem** (figurinhas estáticas): nova ferramenta *Cortar* na etapa de recorte, com corte livre (arraste cantos e bordas ou mova o quadro) e formatos prontos 1:1, 4:3, 3:4, 16:9 e 9:16. Também gira a imagem 90°. O corte pode ser desfeito.
+- **Vários textos e balões** na mesma figurinha (estática ou animada): *Novo texto* e *Novo balão*. Cada texto tem estilo (contorno, sombra, simples, caixa de texto, balão de fala, balão de pensamento), fonte (clássica, pesada, estreita, serifa, máquina, manuscrita, itálico), cor do texto, cor do contorno/sombra/caixa/balão, tamanho, giro e lado da ponta do balão. Textos longos quebram linha sozinhos.
+- **Selecionar tocando**: toque num texto na figurinha para selecioná-lo e arraste, faça pinça ou gire com dois dedos; tocar fora dele ajusta a imagem. O X vermelho exclui o texto selecionado; também dá para duplicar.
+- **Ajustes da imagem** por controles: tamanho (zoom), giro, centralizar, girar 90° e redefinir.
+- **Início e fim do trecho direto na faixa** do mini player: alças amarelas para arrastar e botões *Início aqui* / *Fim aqui* na posição da agulha.
+
+### Alterado
+- O controle deslizante de trecho deu lugar às alças na faixa de miniaturas, e a prévia do editor animado ficou um pouco menor para sobrar espaço aos controles.
+
 ## [1.5.0] - 2026-12-09
 
 ### Adicionado

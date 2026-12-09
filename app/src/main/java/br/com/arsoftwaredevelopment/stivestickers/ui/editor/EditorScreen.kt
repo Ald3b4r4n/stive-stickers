@@ -19,6 +19,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
@@ -50,7 +52,9 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.InsertPhoto
@@ -89,6 +93,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -126,15 +131,22 @@ import br.com.arsoftwaredevelopment.stivestickers.ui.theme.Brand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.graphics.RectF
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.min
 
-enum class CutMode { ORIGINAL, AUTO, LASSO, CIRCLE, SQUARE, ERASER }
-internal enum class EditTarget { IMAGE, TEXT }
+enum class CutMode { ORIGINAL, AUTO, LASSO, CIRCLE, SQUARE, ERASER, CROP }
 
 internal val PALETTE = listOf(
     Color.White, Color.Black, Color(0xFFFFD60A), Color(0xFFFF3B30),
     Color(0xFFFF4D8D), Color(0xFF8B5CF6), Color(0xFF22D3EE), Color(0xFFA3E635),
+    Color(0xFFFF9500), Color(0xFF34C759), Color(0xFF007AFF), Color(0xFF8E8E93),
+)
+
+/** Formatos de corte: null = livre. */
+internal val CROP_ASPECTS: List<Pair<String, Float?>> = listOf(
+    "free" to null, "1:1" to 1f, "4:3" to 4f / 3f, "3:4" to 3f / 4f, "16:9" to 16f / 9f, "9:16" to 9f / 16f,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -146,7 +158,8 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
     var source by remember { mutableStateOf<Bitmap?>(null) }
     var working by remember { mutableStateOf<Bitmap?>(null) }
     var revision by remember { mutableIntStateOf(0) }
-    val undoStack = remember { ArrayDeque<Bitmap>() }
+    // Desfazer guarda a imagem original e a recortada (corte e giro mudam as duas).
+    val undoStack = remember { ArrayDeque<Pair<Bitmap, Bitmap>>() }
     var mode by remember { mutableStateOf(CutMode.ORIGINAL) }
     var brushDp by remember { mutableFloatStateOf(28f) }
     var busy by remember { mutableStateOf<String?>(null) }
@@ -158,9 +171,12 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
     var outlineColor by remember { mutableStateOf(Color.White) }
     var outlineWidth by remember { mutableFloatStateOf(0.035f) }
     var spec by remember { mutableStateOf(StickerSpec()) }
-    var target by remember { mutableStateOf(EditTarget.IMAGE) }
+    var selectedText by remember { mutableStateOf<Long?>(null) }
     var emojis by remember { mutableStateOf(listOf("😀")) }
-    var showTextDialog by remember { mutableStateOf(false) }
+    var textEdit by remember { mutableStateOf<TextEdit?>(null) }
+    var crop by remember { mutableStateOf(RectF(0f, 0f, 1f, 1f)) }
+    var cropAspect by remember { mutableStateOf<Float?>(null) }
+    var modeBeforeCrop by remember { mutableStateOf(CutMode.ORIGINAL) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var videoFrames by remember { mutableStateOf<FrameSource?>(null) }
 
@@ -222,17 +238,71 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
     }
 
     fun pushUndo() {
-        working?.let { undoStack.addLast(it.copy(Bitmap.Config.ARGB_8888, true)) }
+        val src = source ?: return
+        working?.let { undoStack.addLast(src to it.copy(Bitmap.Config.ARGB_8888, true)) }
         while (undoStack.size > 8) undoStack.removeFirst()
     }
 
     fun undo() {
-        undoStack.removeLastOrNull()?.let { working = it; revision++ }
+        undoStack.removeLastOrNull()?.let { (src, w) ->
+            source = src; working = w; revision++
+            if (mode == CutMode.CROP) { mode = modeBeforeCrop; crop = RectF(0f, 0f, 1f, 1f) }
+        }
+    }
+
+    /** Maior retângulo central (normalizado) com a proporção [aspect] (largura/altura em pixels). */
+    fun fitCrop(aspect: Float?): RectF {
+        val w = working ?: return RectF(0f, 0f, 1f, 1f)
+        if (aspect == null) return RectF(0f, 0f, 1f, 1f)
+        val imgAspect = w.width.toFloat() / w.height
+        return if (aspect > imgAspect) {
+            val h = imgAspect / aspect
+            RectF(0f, (1 - h) / 2, 1f, (1 + h) / 2)
+        } else {
+            val ww = aspect / imgAspect
+            RectF((1 - ww) / 2, 0f, (1 + ww) / 2, 1f)
+        }
+    }
+
+    fun applyCrop() {
+        val src = source ?: return
+        val cur = working ?: return
+        val r = crop
+        fun part(b: Bitmap): Bitmap {
+            val x = (r.left * b.width).roundToInt().coerceIn(0, b.width - 1)
+            val y = (r.top * b.height).roundToInt().coerceIn(0, b.height - 1)
+            val w = (r.width() * b.width).roundToInt().coerceIn(1, b.width - x)
+            val h = (r.height() * b.height).roundToInt().coerceIn(1, b.height - y)
+            return Bitmap.createBitmap(b, x, y, w, h).copy(Bitmap.Config.ARGB_8888, true)
+        }
+        pushUndo()
+        source = part(src)
+        working = part(cur)
+        revision++
+        mode = modeBeforeCrop
+        crop = RectF(0f, 0f, 1f, 1f)
+    }
+
+    fun rotate90() {
+        val src = source ?: return
+        val cur = working ?: return
+        val m = android.graphics.Matrix().apply { postRotate(90f) }
+        pushUndo()
+        source = Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
+        working = Bitmap.createBitmap(cur, 0, 0, cur.width, cur.height, m, true).copy(Bitmap.Config.ARGB_8888, true)
+        revision++
+        crop = fitCrop(cropAspect)
     }
 
     fun applyMode(m: CutMode) {
         val src = source ?: return
         val cur = working ?: return
+        if (m == CutMode.CROP) {
+            if (mode != CutMode.CROP) modeBeforeCrop = mode
+            mode = m
+            crop = fitCrop(cropAspect)
+            return
+        }
         mode = m
         when (m) {
             CutMode.ORIGINAL -> { pushUndo(); working = src.copy(Bitmap.Config.ARGB_8888, true); revision++ }
@@ -261,7 +331,7 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
                     is BackgroundRemover.Result.Failure -> { toast(msgAiFailed); mode = CutMode.LASSO }
                 }
             }
-            CutMode.LASSO, CutMode.ERASER -> Unit
+            CutMode.LASSO, CutMode.ERASER, CutMode.CROP -> Unit
         }
     }
 
@@ -273,7 +343,7 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
             busy = null
             if (trimmed == null) { toast(msgEmpty); return@launch }
             cutout = trimmed
-            spec = StickerSpec(text = spec.text, textColor = spec.textColor, textSize = spec.textSize)
+            spec = StickerSpec(texts = spec.texts)
             step = 1
         }
     }
@@ -362,6 +432,9 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
                             working?.let { pushUndo(); working = ImageUtils.applyPathMask(it, path); revision++ }
                         },
                         onErased = { revision++ },
+                        crop = crop,
+                        cropAspect = cropAspect,
+                        onCrop = { crop = it },
                         modifier = mod,
                     )
                 }
@@ -373,6 +446,11 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
                         onMode = ::applyMode,
                         onReset = { applyMode(CutMode.ORIGINAL) },
                         onNext = ::goToEdit,
+                        cropAspect = cropAspect,
+                        onCropAspect = { cropAspect = it; crop = fitCrop(it) },
+                        onApplyCrop = ::applyCrop,
+                        onCancelCrop = { mode = modeBeforeCrop; crop = RectF(0f, 0f, 1f, 1f) },
+                        onRotate = ::rotate90,
                         modifier = mod,
                     )
                 }
@@ -390,16 +468,17 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
                     ComposeStage(
                         layer = outlined,
                         spec = spec,
-                        target = target,
+                        selectedId = selectedText,
+                        onSelect = { selectedText = it },
                         onSpec = { spec = it },
                         modifier = Modifier.size(stageSize),
                     )
                 }
                 val controls: @Composable (Modifier) -> Unit = { mod ->
                     EditControls(
-                        target = target, onTarget = { target = it },
+                        selectedId = selectedText, onSelect = { selectedText = it },
                         spec = spec, onSpec = { spec = it },
-                        onEditText = { showTextDialog = true },
+                        onEditText = { textEdit = it },
                         outlineOn = outlineOn, onOutlineOn = { outlineOn = it },
                         outlineColor = outlineColor, onOutlineColor = { outlineColor = it },
                         outlineWidth = outlineWidth, onOutlineWidth = { outlineWidth = it },
@@ -442,13 +521,7 @@ fun EditorScreen(packId: String, initialImage: Uri?, onClose: () -> Unit, onSave
         }
     }
 
-    if (showTextDialog) {
-        TextDialog(
-            initial = spec.text,
-            onDismiss = { showTextDialog = false },
-            onConfirm = { spec = spec.copy(text = it); showTextDialog = false; if (it.isNotBlank()) target = EditTarget.TEXT },
-        )
-    }
+    TextEditHost(textEdit, spec, onSpec = { spec = it }, onSelect = { selectedText = it }, onDone = { textEdit = null })
     videoFrames?.let { v ->
         VideoFramePicker(
             source = v,
@@ -480,9 +553,14 @@ private fun CutoutStage(
     onBeforeStroke: () -> Unit,
     onLasso: (Path) -> Unit,
     onErased: () -> Unit,
+    crop: RectF,
+    cropAspect: Float?,
+    onCrop: (RectF) -> Unit,
     modifier: Modifier,
 ) {
     if (bitmap == null) return
+    val currentCrop by rememberUpdatedState(crop)
+    val setCrop by rememberUpdatedState(onCrop)
     val density = LocalDensity.current
     val primary = MaterialTheme.colorScheme.primary
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -531,7 +609,7 @@ private fun CutoutStage(
         Canvas(
             Modifier
                 .fillMaxSize()
-                .pointerInput(mode, bitmap, scale) {
+                .pointerInput(mode, bitmap, scale, cropAspect) {
                     when (mode) {
                         CutMode.LASSO -> detectDragGestures(
                             onDragStart = { lasso.clear(); lasso.add(it) },
@@ -564,6 +642,83 @@ private fun CutoutStage(
                             onDragEnd = { cursor = null },
                             onDragCancel = { cursor = null },
                         )
+                        CutMode.CROP -> {
+                            val grab = 28.dp.toPx()
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                val start = RectF(currentCrop)
+                                val vl = left + start.left * dw; val vt = top + start.top * dh
+                                val vr = left + start.right * dw; val vb = top + start.bottom * dh
+                                val p = down.position
+                                fun near(a: Float, b: Float) = kotlin.math.abs(a - b) <= grab
+                                val corner = when {
+                                    near(p.x, vl) && near(p.y, vt) -> 0
+                                    near(p.x, vr) && near(p.y, vt) -> 1
+                                    near(p.x, vr) && near(p.y, vb) -> 2
+                                    near(p.x, vl) && near(p.y, vb) -> 3
+                                    else -> -1
+                                }
+                                val inY = p.y in vt..vb
+                                val inX = p.x in vl..vr
+                                val edge = if (corner >= 0 || cropAspect != null) -1 else when {
+                                    near(p.x, vl) && inY -> 0
+                                    near(p.y, vt) && inX -> 1
+                                    near(p.x, vr) && inY -> 2
+                                    near(p.y, vb) && inX -> 3
+                                    else -> -1
+                                }
+                                val inside = corner < 0 && edge < 0 && inX && inY
+                                if (corner < 0 && edge < 0 && !inside) return@awaitEachGesture
+                                down.consume()
+                                // Proporção em unidades normalizadas (altura = largura * k).
+                                val k = cropAspect?.let { bitmap.width / (it * bitmap.height) }
+                                val minN = 0.08f
+                                while (true) {
+                                    val ev = awaitPointerEvent()
+                                    val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!c.pressed) break
+                                    val dx = (c.position.x - p.x) / dw
+                                    val dy = (c.position.y - p.y) / dh
+                                    val r = RectF(start)
+                                    when {
+                                        inside -> {
+                                            val ox = dx.coerceIn(-start.left, 1f - start.right)
+                                            val oy = dy.coerceIn(-start.top, 1f - start.bottom)
+                                            r.offset(ox, oy)
+                                        }
+                                        edge >= 0 -> when (edge) {
+                                            0 -> r.left = (start.left + dx).coerceIn(0f, start.right - minN)
+                                            1 -> r.top = (start.top + dy).coerceIn(0f, start.bottom - minN)
+                                            2 -> r.right = (start.right + dx).coerceIn(start.left + minN, 1f)
+                                            else -> r.bottom = (start.bottom + dy).coerceIn(start.top + minN, 1f)
+                                        }
+                                        else -> {
+                                            // Canto oposto fica parado.
+                                            val ax = if (corner == 0 || corner == 3) start.right else start.left
+                                            val ay = if (corner == 0 || corner == 1) start.bottom else start.top
+                                            val px = (if (corner == 0 || corner == 3) start.left else start.right) + dx
+                                            val py = (if (corner == 0 || corner == 1) start.top else start.bottom) + dy
+                                            val sx = if (px < ax) -1f else 1f
+                                            val sy = if (py < ay) -1f else 1f
+                                            val maxW = if (sx < 0) ax else 1f - ax
+                                            val maxH = if (sy < 0) ay else 1f - ay
+                                            var w = kotlin.math.abs(px - ax)
+                                            var h = kotlin.math.abs(py - ay)
+                                            if (k != null) {
+                                                w = max(w, h / k)
+                                                w = w.coerceIn(minN, min(maxW, maxH / k))
+                                                h = w * k
+                                            } else {
+                                                w = w.coerceIn(minN, maxW); h = h.coerceIn(minN, maxH)
+                                            }
+                                            r.set(min(ax, ax + sx * w), min(ay, ay + sy * h), max(ax, ax + sx * w), max(ay, ay + sy * h))
+                                        }
+                                    }
+                                    setCrop(r)
+                                    c.consume()
+                                }
+                            }
+                        }
                         else -> Unit
                     }
                 }
@@ -586,6 +741,31 @@ private fun CutoutStage(
                 )
             }
             cursor?.let { drawCircle(primary, radius = brushPx / 2f, center = it, style = Stroke(width = 3f)) }
+            if (mode == CutMode.CROP) {
+                val l = left + crop.left * dw; val t = top + crop.top * dh
+                val r = left + crop.right * dw; val b = top + crop.bottom * dh
+                val dim = Color.Black.copy(alpha = 0.55f)
+                drawRect(dim, Offset(left, top), androidx.compose.ui.geometry.Size(dw, t - top))
+                drawRect(dim, Offset(left, b), androidx.compose.ui.geometry.Size(dw, top + dh - b))
+                drawRect(dim, Offset(left, t), androidx.compose.ui.geometry.Size(l - left, b - t))
+                drawRect(dim, Offset(r, t), androidx.compose.ui.geometry.Size(left + dw - r, b - t))
+                val thin = 1.dp.toPx()
+                for (i in 1..2) {
+                    val gx = l + (r - l) * i / 3f
+                    val gy = t + (b - t) * i / 3f
+                    drawLine(Color.White.copy(alpha = 0.7f), Offset(gx, t), Offset(gx, b), thin)
+                    drawLine(Color.White.copy(alpha = 0.7f), Offset(l, gy), Offset(r, gy), thin)
+                }
+                drawRect(Color.White, Offset(l, t), androidx.compose.ui.geometry.Size(r - l, b - t), style = Stroke(2.dp.toPx()))
+                val hl = 22.dp.toPx()
+                val hw = 5.dp.toPx()
+                for ((cx, cy) in listOf(l to t, r to t, r to b, l to b)) {
+                    val sx = if (cx == l) 1f else -1f
+                    val sy = if (cy == t) 1f else -1f
+                    drawLine(Brand.Lemon, Offset(cx, cy), Offset(cx + sx * hl, cy), hw, cap = StrokeCap.Square)
+                    drawLine(Brand.Lemon, Offset(cx, cy), Offset(cx, cy + sy * hl), hw, cap = StrokeCap.Square)
+                }
+            }
         }
     }
 }
@@ -598,6 +778,11 @@ private fun CutoutControls(
     onMode: (CutMode) -> Unit,
     onReset: () -> Unit,
     onNext: () -> Unit,
+    cropAspect: Float?,
+    onCropAspect: (Float?) -> Unit,
+    onApplyCrop: () -> Unit,
+    onCancelCrop: () -> Unit,
+    onRotate: () -> Unit,
     modifier: Modifier,
 ) {
     Surface(
@@ -615,6 +800,7 @@ private fun CutoutControls(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ModeChip(CutMode.AUTO, mode, Icons.Rounded.AutoFixHigh, R.string.mode_auto, onMode, highlight = true)
+                ModeChip(CutMode.CROP, mode, Icons.Rounded.Crop, R.string.mode_crop, onMode)
                 ModeChip(CutMode.LASSO, mode, Icons.Rounded.Gesture, R.string.mode_lasso, onMode)
                 ModeChip(CutMode.ERASER, mode, Icons.Rounded.CleaningServices, R.string.mode_eraser, onMode)
                 ModeChip(CutMode.CIRCLE, mode, Icons.Rounded.PanoramaFishEye, R.string.mode_circle, onMode)
@@ -624,6 +810,7 @@ private fun CutoutControls(
             val hint = when (mode) {
                 CutMode.LASSO -> stringResource(R.string.lasso_hint)
                 CutMode.ERASER -> stringResource(R.string.eraser_hint)
+                CutMode.CROP -> stringResource(R.string.crop_hint)
                 else -> null
             }
             hint?.let {
@@ -639,7 +826,33 @@ private fun CutoutControls(
                     Slider(value = brushDp, onValueChange = onBrush, valueRange = 8f..72f)
                 }
             }
-            Row(
+            if (mode == CutMode.CROP) {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CROP_ASPECTS.forEach { (name, a) ->
+                        PopChip(
+                            selected = cropAspect == a, onClick = { onCropAspect(a) },
+                            label = { Text(if (a == null) stringResource(R.string.crop_free) else name) },
+                        )
+                    }
+                }
+                Row(
+                    Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onRotate) { Icon(Icons.AutoMirrored.Rounded.RotateRight, stringResource(R.string.rotate_90)) }
+                    TextButton(onClick = onCancelCrop) { Text(stringResource(R.string.cancel)) }
+                    PopButton(
+                        text = stringResource(R.string.crop_apply),
+                        icon = Icons.Rounded.Crop,
+                        onClick = onApplyCrop,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else Row(
                 Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -708,56 +921,12 @@ internal fun EmptyPicker(onPick: () -> Unit, onPickFile: (() -> Unit)? = null) {
 // Etapa 2: composição (posição, texto, borda, emoji)
 // ------------------------------------------------------------------------------------
 
-@Composable
-internal fun ComposeStage(
-    layer: Bitmap?,
-    spec: StickerSpec,
-    target: EditTarget,
-    onSpec: (StickerSpec) -> Unit,
-    modifier: Modifier,
-) {
-    var current by remember { mutableStateOf(spec) }
-    current = spec
-    Box(
-        modifier
-            .clip(RoundedCornerShape(24.dp))
-            .stickerBackground()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
-    ) {
-        Canvas(
-            Modifier
-                .fillMaxSize()
-                .pointerInput(target) {
-                    detectTransformGestures { _, pan, zoom, rotation ->
-                        val s = current
-                        val w = size.width.toFloat()
-                        val next = if (target == EditTarget.IMAGE) s.copy(
-                            offsetX = (s.offsetX + pan.x / w).coerceIn(-1f, 1f),
-                            offsetY = (s.offsetY + pan.y / w).coerceIn(-1f, 1f),
-                            scale = (s.scale * zoom).coerceIn(0.15f, 5f),
-                            rotation = s.rotation + rotation,
-                        ) else s.copy(
-                            textX = (s.textX + pan.x / w).coerceIn(0f, 1f),
-                            textY = (s.textY + pan.y / w).coerceIn(0f, 1f),
-                            textSize = (s.textSize * zoom).coerceIn(0.05f, 0.35f),
-                        )
-                        current = next
-                        onSpec(next)
-                    }
-                }
-        ) {
-            drawIntoCanvas { StickerRenderer.draw(it.nativeCanvas, size.width, layer, spec) }
-        }
-        if (layer == null) CircularProgressIndicator(Modifier.align(Alignment.Center))
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun EditControls(
-    target: EditTarget, onTarget: (EditTarget) -> Unit,
+    selectedId: Long?, onSelect: (Long?) -> Unit,
     spec: StickerSpec, onSpec: (StickerSpec) -> Unit,
-    onEditText: () -> Unit,
+    onEditText: (TextEdit) -> Unit,
     outlineOn: Boolean, onOutlineOn: (Boolean) -> Unit,
     outlineColor: Color, onOutlineColor: (Color) -> Unit,
     outlineWidth: Float, onOutlineWidth: (Float) -> Unit,
@@ -776,46 +945,12 @@ private fun EditControls(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = target == EditTarget.IMAGE,
-                        onClick = { onTarget(EditTarget.IMAGE) },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2),
-                        icon = { Icon(Icons.Rounded.Image, null, Modifier.size(18.dp)) },
-                    ) { Text(stringResource(R.string.move_image)) }
-                    SegmentedButton(
-                        selected = target == EditTarget.TEXT,
-                        onClick = { if (spec.text.isBlank()) onEditText() else onTarget(EditTarget.TEXT) },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2),
-                        icon = { Icon(Icons.Rounded.TextFields, null, Modifier.size(18.dp)) },
-                    ) { Text(stringResource(R.string.move_text)) }
-                }
-                Text(
-                    stringResource(R.string.gesture_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                LayerTools(
+                    spec = spec, onSpec = onSpec,
+                    selectedId = selectedId, onSelect = onSelect,
+                    onEdit = onEditText,
+                    imageTools = { ImageTools(spec, onSpec) },
                 )
-
-                // Texto
-                SectionTitle(stringResource(R.string.move_text))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PopChip(
-                        selected = spec.text.isNotBlank(),
-                        onClick = onEditText,
-                        label = { Text(stringResource(if (spec.text.isBlank()) R.string.add_text else R.string.edit_text)) },
-                        leadingIcon = { Icon(Icons.Rounded.TextFields, null, Modifier.size(18.dp)) },
-                    )
-                    if (spec.text.isNotBlank()) {
-                        TextButton(onClick = { onSpec(spec.copy(text = "")); onTarget(EditTarget.IMAGE) }) {
-                            Text(stringResource(R.string.remove_text))
-                        }
-                    }
-                }
-                if (spec.text.isNotBlank()) {
-                    ColorRow(Color(spec.textColor)) { onSpec(spec.copy(textColor = it.toArgb())) }
-                    Text(stringResource(R.string.text_size), style = MaterialTheme.typography.labelMedium)
-                    Slider(value = spec.textSize, onValueChange = { onSpec(spec.copy(textSize = it)) }, valueRange = 0.05f..0.3f)
-                }
 
                 // Borda
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -899,24 +1034,4 @@ fun EmojiPicker(selected: List<String>, onChange: (List<String>) -> Unit) {
             ) { Text(e, fontSize = 20.sp) }
         }
     }
-}
-
-@Composable
-internal fun TextDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var value by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (initial.isBlank()) R.string.add_text else R.string.edit_text)) },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { if (it.length <= 60) value = it },
-                placeholder = { Text(stringResource(R.string.text_hint)) },
-                maxLines = 3,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(value) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
 }

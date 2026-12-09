@@ -10,8 +10,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,12 +51,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -81,6 +85,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val THUMBS = 8
@@ -105,6 +110,8 @@ internal fun ClipPlayer(
     onPlayingChange: (Boolean) -> Unit,
     frameLock: Mutex,
     soundByDefault: Boolean,
+    maxWindowMs: Long,
+    onRangeChange: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -232,9 +239,24 @@ internal fun ClipPlayer(
         }
     }
 
-    fun scrub(fraction: Float) {
+    fun scrub(ms: Float) {
         setPlaying(false)
-        position = fraction.coerceIn(0f, 1f) * duration
+        position = ms.coerceIn(0f, duration.toFloat())
+    }
+
+    // Regras do trecho: entre [minW] e [maxWindowMs]; uma ponta empurra a outra se preciso.
+    val minW = min(300f, duration.toFloat())
+    val maxW = maxWindowMs.toFloat().coerceAtLeast(minW)
+    val range by rememberUpdatedState(onRangeChange)
+    fun moveStart(ms: Float) {
+        val s = ms.coerceIn(0f, duration - minW)
+        val e = end.coerceIn(s + minW, min(s + maxW, duration.toFloat()))
+        range(s, e)
+    }
+    fun moveEnd(ms: Float) {
+        val e = ms.coerceIn(minW, duration.toFloat())
+        val s = start.coerceIn(max(0f, e - maxW), e - minW)
+        range(s, e)
     }
 
     val inClip = position >= startMs - 1f && position <= endMs + 1f
@@ -289,18 +311,51 @@ internal fun ClipPlayer(
             }
         }
 
-        // Faixa de miniaturas com o trecho destacado e a agulha de posição
+        // Faixa de miniaturas: alças amarelas marcam início e fim do trecho (arraste-as);
+        // tocar ou arrastar fora delas mostra aquele ponto do vídeo.
         val stripShape = RoundedCornerShape(10.dp)
+        val handleW = 16.dp
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(56.dp)
                 .clip(stripShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(2.dp, ink, stripShape)
-                .pointerScrub(source) { scrub(it) },
+                .pointerInput(source, duration) {
+                    val hw = handleW.toPx()
+                    val track = (size.width - 2 * hw).coerceAtLeast(1f)
+                    fun xOf(ms: Float) = hw + ms / duration * track
+                    fun msOf(x: Float) = (x - hw) / track * duration
+                    val grab = 26.dp.toPx()
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val x0 = down.position.x
+                        val dS = kotlin.math.abs(x0 - (xOf(start) - hw / 2))
+                        val dE = kotlin.math.abs(x0 - (xOf(end) + hw / 2))
+                        val mode = when {
+                            dS <= grab && dS <= dE -> 1
+                            dE <= grab -> 2
+                            else -> 0
+                        }
+                        val offset = when (mode) { 1 -> xOf(start) - x0; 2 -> xOf(end) - x0; else -> 0f }
+                        fun apply(x: Float) = when (mode) {
+                            1 -> moveStart(msOf(x + offset))
+                            2 -> moveEnd(msOf(x + offset))
+                            else -> scrub(msOf(x))
+                        }
+                        if (mode == 0) apply(x0) else setPlaying(false)
+                        down.consume()
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!c.pressed) break
+                            if (c.positionChanged()) { apply(c.position.x); c.consume() }
+                        }
+                    }
+                },
         ) {
-            Row(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize().padding(horizontal = handleW)) {
                 thumbs.forEach { b ->
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -308,19 +363,45 @@ internal fun ClipPlayer(
                 }
             }
             Canvas(Modifier.fillMaxSize()) {
+                val hw = handleW.toPx()
                 val w = size.width
                 val h = size.height
-                val sx = startMs / duration * w
-                val ex = endMs / duration * w
-                val dim = Color.Black.copy(alpha = 0.55f)
+                val track = w - 2 * hw
+                val sx = hw + startMs / duration * track
+                val ex = hw + endMs / duration * track
+                val dim = Color.Black.copy(alpha = 0.6f)
                 drawRect(dim, Offset.Zero, Size(sx, h))
                 drawRect(dim, Offset(ex, 0f), Size(w - ex, h))
-                val sw = 3.dp.toPx()
-                drawRect(Brand.Lemon, Offset(sx + sw / 2, sw / 2), Size(max(0f, ex - sx - sw), h - sw), style = Stroke(sw))
-                val px = (position / duration * w).coerceIn(1.5.dp.toPx(), w - 1.5.dp.toPx())
+                val bw = 3.dp.toPx()
+                drawRect(Brand.Lemon, Offset(sx, 0f), Size(max(0f, ex - sx), bw))
+                drawRect(Brand.Lemon, Offset(sx, h - bw), Size(max(0f, ex - sx), bw))
+                // Alças
+                val r = CornerRadius(4.dp.toPx())
+                drawRoundRect(Brand.Lemon, Offset(sx - hw, 0f), Size(hw, h), r)
+                drawRoundRect(Brand.Lemon, Offset(ex, 0f), Size(hw, h), r)
+                val gripH = h * 0.36f
+                val gw = 2.dp.toPx()
+                for (gx in listOf(sx - hw / 2, ex + hw / 2)) {
+                    drawLine(Brand.Ink, Offset(gx - 2.5.dp.toPx(), (h - gripH) / 2), Offset(gx - 2.5.dp.toPx(), (h + gripH) / 2), gw)
+                    drawLine(Brand.Ink, Offset(gx + 2.5.dp.toPx(), (h - gripH) / 2), Offset(gx + 2.5.dp.toPx(), (h + gripH) / 2), gw)
+                }
+                val px = hw + position / duration * track
                 drawLine(ink, Offset(px, 0f), Offset(px, h), 4.dp.toPx())
                 drawLine(Color.White, Offset(px, 0f), Offset(px, h), 2.dp.toPx())
             }
+        }
+
+        // Marcar as pontas onde a agulha está
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { setPlaying(false); moveStart(position) }) { Text(stringResource(R.string.clip_set_start)) }
+            Text(
+                "${formatClock(startMs.roundToInt().toLong())} – ${formatClock(endMs.roundToInt().toLong())}",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { setPlaying(false); moveEnd(position) }) { Text(stringResource(R.string.clip_set_end)) }
         }
 
         // Controles
@@ -362,16 +443,6 @@ internal fun ClipPlayer(
         }
     }
 }
-
-/** Toque ou arrasto horizontal na faixa: informa a fração (0–1) da largura. */
-private fun Modifier.pointerScrub(key: Any, onScrub: (Float) -> Unit): Modifier = this
-    .pointerInput(key) { detectTapGestures { o -> onScrub(o.x / size.width) } }
-    .pointerInput(key) {
-        detectHorizontalDragGestures(onDragStart = { o -> onScrub(o.x / size.width) }) { change, _ ->
-            change.consume()
-            onScrub(change.position.x / size.width)
-        }
-    }
 
 /** Gira a imagem do vídeo quando o decodificador não aplicou a rotação do arquivo. */
 private fun applyRotation(tv: TextureView, degrees: Int) {

@@ -49,7 +49,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -135,7 +134,7 @@ fun AnimatedEditorScreen(
     var outlineColor by remember { mutableStateOf(Color.White) }
     var outlineWidth by remember { mutableFloatStateOf(0.03f) }
     var spec by remember { mutableStateOf(StickerSpec()) }
-    var target by remember { mutableStateOf(EditTarget.IMAGE) }
+    var selectedText by remember { mutableStateOf<Long?>(null) }
     var emojis by remember { mutableStateOf(listOf("😀")) }
     var previewRaw by remember { mutableStateOf<Bitmap?>(null) }
     var previewLayer by remember { mutableStateOf<Bitmap?>(null) }
@@ -144,7 +143,7 @@ fun AnimatedEditorScreen(
     var result by remember { mutableStateOf<AnimatedStickerMaker.Result?>(null) }
     var resultFile by remember { mutableStateOf<File?>(null) }
     var exported by remember { mutableStateOf(false) }
-    var showTextDialog by remember { mutableStateOf(false) }
+    var textEdit by remember { mutableStateOf<TextEdit?>(null) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
     // O leitor de vídeo não aceita leituras simultâneas (prévia, mini player e geração).
@@ -357,13 +356,15 @@ fun AnimatedEditorScreen(
                 }
             } else {
                 val stageSize = if (wide) min(maxWidth.value - 420f, maxHeight.value - 32f).dp
-                else min(maxWidth.value - 32f, maxHeight.value * 0.42f).dp
+                else min(maxWidth.value - 32f, maxHeight.value * 0.36f).dp
                 val stage: @Composable () -> Unit = {
                     ComposeStage(
                         layer = previewLayer,
                         spec = spec,
-                        target = target,
+                        selectedId = selectedText,
+                        onSelect = { selectedText = it },
                         onSpec = { spec = if (soundMode) it.copy(rotation = 0f) else it },
+                        lockImageRotation = soundMode,
                         modifier = Modifier.size(stageSize),
                     )
                 }
@@ -391,22 +392,8 @@ fun AnimatedEditorScreen(
                                         onPlayingChange = { playing = it },
                                         frameLock = frameLock,
                                         soundByDefault = soundMode,
-                                    )
-                                }
-                                Text(
-                                    "${fmt(startMs)} – ${fmt(endMs)}  ·  ${fmt(endMs - startMs)}",
-                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
-                                )
-                                if (duration > 300) {
-                                    RangeSlider(
-                                        value = startMs..endMs,
-                                        valueRange = 0f..duration.toFloat(),
-                                        onValueChange = { r ->
-                                            var s = r.start; var e = r.endInclusive
-                                            if (e - s > maxWindow) { if (s != startMs) e = s + maxWindow else s = e - maxWindow }
-                                            if (e - s < 300f) { if (s != startMs) s = (e - 300f).coerceAtLeast(0f) else e = (s + 300f).coerceAtMost(duration.toFloat()) }
-                                            startMs = s; endMs = e
-                                        },
+                                        maxWindowMs = maxWindow,
+                                        onRangeChange = { st, en -> startMs = st; endMs = en },
                                     )
                                 }
                                 Text(
@@ -415,7 +402,7 @@ fun AnimatedEditorScreen(
                                 )
 
                                 // Enquadramento
-                                SectionTitle(stringResource(R.string.anim_framing))
+                                SectionTitle(stringResource(if (soundMode) R.string.anim_framing else R.string.framing_and_text))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     PopChip(selected = fill, onClick = {
                                         fill = true; previewRaw?.let { spec = spec.copy(scale = coverScale(it), offsetX = 0f, offsetY = 0f) }
@@ -424,22 +411,16 @@ fun AnimatedEditorScreen(
                                         fill = false; spec = spec.copy(scale = 1f, offsetX = 0f, offsetY = 0f)
                                     }, label = { Text(stringResource(R.string.anim_fit)) })
                                 }
-                                if (!soundMode) {
-                                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                                        SegmentedButton(
-                                            selected = target == EditTarget.IMAGE, onClick = { target = EditTarget.IMAGE },
-                                            shape = SegmentedButtonDefaults.itemShape(0, 2),
-                                            icon = { Icon(Icons.Rounded.Image, null, Modifier.size(18.dp)) },
-                                        ) { Text(stringResource(R.string.move_image)) }
-                                        SegmentedButton(
-                                            selected = target == EditTarget.TEXT,
-                                            onClick = { if (spec.text.isBlank()) showTextDialog = true else target = EditTarget.TEXT },
-                                            shape = SegmentedButtonDefaults.itemShape(1, 2),
-                                            icon = { Icon(Icons.Rounded.TextFields, null, Modifier.size(18.dp)) },
-                                        ) { Text(stringResource(R.string.move_text)) }
-                                    }
+                                if (soundMode) {
+                                    ImageTools(spec, { spec = it }, allowRotation = false)
+                                } else {
+                                    LayerTools(
+                                        spec = spec, onSpec = { spec = it },
+                                        selectedId = selectedText, onSelect = { selectedText = it },
+                                        onEdit = { textEdit = it },
+                                        imageTools = { ImageTools(spec, { spec = it }) },
+                                    )
                                 }
-                                Text(stringResource(R.string.gesture_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                                 if (soundMode) {
                                     SoundInfoCard()
@@ -470,22 +451,6 @@ fun AnimatedEditorScreen(
                                             ColorRow(outlineColor) { outlineColor = it }
                                             Slider(value = outlineWidth, onValueChange = { outlineWidth = it }, valueRange = 0.01f..0.06f)
                                         }
-                                    }
-                                    // Texto
-                                    SectionTitle(stringResource(R.string.move_text))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        PopChip(
-                                            selected = spec.text.isNotBlank(), onClick = { showTextDialog = true },
-                                            label = { Text(stringResource(if (spec.text.isBlank()) R.string.add_text else R.string.edit_text)) },
-                                            leadingIcon = { Icon(Icons.Rounded.TextFields, null, Modifier.size(18.dp)) },
-                                        )
-                                        if (spec.text.isNotBlank()) {
-                                            TextButton(onClick = { spec = spec.copy(text = ""); target = EditTarget.IMAGE }) { Text(stringResource(R.string.remove_text)) }
-                                        }
-                                    }
-                                    if (spec.text.isNotBlank()) {
-                                        ColorRow(Color(spec.textColor)) { spec = spec.copy(textColor = it.toArgb()) }
-                                        Slider(value = spec.textSize, onValueChange = { spec = spec.copy(textSize = it) }, valueRange = 0.05f..0.3f)
                                     }
                                     SectionTitle(stringResource(R.string.emoji))
                                     EmojiPicker(selected = emojis, onChange = { emojis = it })
@@ -585,13 +550,7 @@ fun AnimatedEditorScreen(
         )
     }
 
-    if (showTextDialog) {
-        TextDialog(
-            initial = spec.text,
-            onDismiss = { showTextDialog = false },
-            onConfirm = { spec = spec.copy(text = it); showTextDialog = false; if (it.isNotBlank()) target = EditTarget.TEXT },
-        )
-    }
+    TextEditHost(textEdit, spec, onSpec = { spec = it }, onSelect = { selectedText = it }, onDone = { textEdit = null })
     if (confirmDiscard) {
         ConfirmDialog(
             title = stringResource(R.string.discard_title),
@@ -611,7 +570,6 @@ private fun options(
     outline = outline, outlineColor = outlineColor.toArgb(), outlineWidth = outlineWidth, spec = spec,
 )
 
-private fun fmt(ms: Float) = String.format(Locale.getDefault(), "%.1fs", ms / 1000f)
 
 @Composable
 private fun SoundInfoCard() {

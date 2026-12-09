@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -21,6 +22,9 @@ import br.com.arsoftwaredevelopment.stivestickers.ui.pack.PackScreen
 import br.com.arsoftwaredevelopment.stivestickers.ui.theme.StiveTheme
 import br.com.arsoftwaredevelopment.stivestickers.update.UpdateChecker
 import com.github.takahirom.roborazzi.captureRoboImage
+import br.com.arsoftwaredevelopment.stivestickers.image.TextItem as I
+import br.com.arsoftwaredevelopment.stivestickers.image.TextKind as K
+import br.com.arsoftwaredevelopment.stivestickers.image.TextFont as F
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -118,6 +122,62 @@ class ScreenshotTest {
         shot("editor") { StiveTheme(darkTheme = false) { EditorScreen(id, Uri.fromFile(img), {}, {}) } }
     }
 
+    private fun photo(): Bitmap = Bitmap.createBitmap(900, 900, Bitmap.Config.ARGB_8888).apply {
+        Canvas(this).apply {
+            drawColor(0xFF8FA3B5.toInt())
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.color = 0xFF6B5A4A.toInt(); drawCircle(450f, 330f, 150f, p)
+            p.color = 0xFF3D4A3A.toInt(); drawRoundRect(230f, 470f, 670f, 900f, 120f, 120f, p)
+        }
+    }
+
+    @Test fun editorCrop() {
+        val id = samplePacks()
+        val img = File(context.cacheDir, "photo_crop.png")
+        img.outputStream().use { photo().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        compose.setContent { StiveTheme(darkTheme = false) { EditorScreen(id, Uri.fromFile(img), {}, {}) } }
+        repeat(3) { compose.mainClock.advanceTimeBy(500); Thread.sleep(200); compose.waitForIdle() }
+        compose.onNode(androidx.compose.ui.test.hasText("Crop")).performClick()
+        compose.waitForIdle()
+        compose.onNode(androidx.compose.ui.test.hasText("4:3")).performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onRoot().captureRoboImage("$out/editor_crop.png")
+    }
+
+    @Test fun textStyles() {
+        val spec = br.com.arsoftwaredevelopment.stivestickers.image.StickerSpec(
+            texts = listOf(
+                I(1, "galopeeeira", y = 0.86f, size = 0.12f, kind = K.OUTLINE, font = F.HEAVY),
+                I(2, "Bom dia, grupo!", x = 0.34f, y = 0.16f, size = 0.07f, color = Color.BLACK, accent = Color.WHITE, kind = K.BUBBLE),
+                I(3, "hmm...", x = 0.76f, y = 0.2f, size = 0.06f, color = Color.BLACK, accent = 0xFFFFD60A.toInt(), kind = K.THOUGHT, tailRight = false, font = F.HAND),
+                I(4, "SEXTOU", x = 0.5f, y = 0.55f, size = 0.09f, color = Color.WHITE, accent = 0xFFFF3B30.toInt(), kind = K.BOX, rotation = -8f),
+            )
+        )
+        val layer = photo()
+        compose.setContent {
+            StiveTheme(darkTheme = false) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Column(
+                        androidx.compose.ui.Modifier.padding(16.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                    ) {
+                        br.com.arsoftwaredevelopment.stivestickers.ui.editor.ComposeStage(
+                            layer = layer, spec = spec, selectedId = 2L, onSelect = {}, onSpec = {},
+                            modifier = androidx.compose.ui.Modifier.size(360.dp),
+                        )
+                        br.com.arsoftwaredevelopment.stivestickers.ui.editor.LayerTools(
+                            spec = spec, onSpec = {}, selectedId = 2L, onSelect = {}, onEdit = {}, imageTools = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onRoot().captureRoboImage("$out/text_styles.png")
+    }
+
     @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
     @Test fun videoFrame() {
         val fake = object : br.com.arsoftwaredevelopment.stivestickers.animated.FrameSource {
@@ -175,7 +235,7 @@ class ScreenshotTest {
                     br.com.arsoftwaredevelopment.stivestickers.ui.editor.ClipPlayer(
                         source = fake, poster = fake.frameAt(2_000), startMs = 2_000f, endMs = 5_000f, fps = 10,
                         playing = false, onPlayingChange = {}, frameLock = kotlinx.coroutines.sync.Mutex(),
-                        soundByDefault = false,
+                        soundByDefault = false, maxWindowMs = 10_000L, onRangeChange = { _, _ -> },
                         modifier = androidx.compose.ui.Modifier.padding(20.dp),
                     )
                 }
