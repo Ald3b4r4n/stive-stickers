@@ -124,17 +124,12 @@
     <string name="update_available">New version available: %1$s</string>
     <string name="download">Download update</string>
     <string name="update_error">Couldn\'t check right now. Please try again later.</string>
-    <string name="whats_new">What\'s new</string>
     <string name="developer">Developer</string>
-    <string name="dev_role">Full Stack Developer</string>
-    <string name="dev_bio">Creator of Stive Stickers. Builds web systems, apps and automations with a focus on user experience and clean code.</string>
-    <string name="company">Company</string>
-    <string name="company_tagline">Premium software house for web systems, apps, automations and MVPs.</string>
-    <string name="source_code">Source code on GitHub</string>
+    <string name="dev_role">Android and Desktop Developer</string>
+    <string name="dev_bio">I design and build Android apps, native in Kotlin and cross-platform in Flutter, and desktop software in C++, C# and Python. Solid architecture, performance and quality, from prototype to delivery.</string>
+    <string name="source_code">Source code</string>
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_text">No ads and no tracking. Your photos and videos are processed on your device and are never uploaded to any server. The GIF browser only accesses the sites you open.</string>
-    <string name="license">MIT License</string>
-    <string name="made_with">Made with Kotlin and Jetpack Compose</string>
+    <string name="privacy_text">No ads and no tracking. Photos, videos and sounds are processed on your device and are never uploaded to any server. The microphone is only used when you tap Record. The GIF browser only accesses the sites you open.</string>
     <!-- v1.1: animated packs, video/GIF, sound and browser -->
     <string name="pack_type">Pack type</string>
     <string name="pack_type_static">Static</string>
@@ -142,7 +137,6 @@
     <string name="pack_type_hint">WhatsApp does not mix still and animated stickers in one pack. Animated packs take videos and GIFs.</string>
     <string name="pick_animated_pack_title">Add to which animated pack?</string>
     <string name="home_search_gifs">Search GIFs</string>
-    <string name="home_sound_sticker">Sticker with sound</string>
     <string name="anim_source_gallery">Video or GIF from gallery</string>
     <string name="anim_source_file">File on your phone</string>
     <string name="anim_source_file_hint">MP4, GIF or WebP from any folder (Downloads, WhatsApp, Drive…)</string>
@@ -237,7 +231,6 @@
     <string name="home_update_banner">New version %1$s available</string>
     <string name="home_update_action">Update</string>
     <string name="home_search_gifs_hint">Tenor &amp; GIPHY</string>
-    <string name="home_sound_sticker_hint">Video with audio</string>
     <string name="pack_empty_tip_title">Start here</string>
     <string name="pack_empty_tip_text">Cut out a photo or GIF. WhatsApp needs at least 3 stickers.</string>
     <string name="pack_empty_hint">Empty pack</string>
@@ -312,4 +305,37 @@
     <string name="snd_refused_title">The pack was refused</string>
     <string name="snd_refused_text">%1$s refused this pack, probably because it does not accept stickers with sound yet. Send it without the sounds? They stay saved here and will be sent again once you update WhatsApp.</string>
     <string name="snd_send_silent">Send without sound</string>
+
+    <!-- v1.10: seção de sons e Sobre completo -->
+    <string name="sounds_title">Stickers with sound</string>
+    <string name="home_sounds_hint">Video, photo or voice</string>
+    <string name="sounds_create">Create with sound</string>
+    <string name="sounds_from_video">From a video</string>
+    <string name="sounds_from_video_hint">Animated, with the clip\'s sound</string>
+    <string name="sounds_from_photo">From a photo</string>
+    <string name="sounds_from_photo_hint">Then record or choose the sound</string>
+    <string name="sounds_from_sticker">Existing one</string>
+    <string name="sounds_from_sticker_hint">Add sound to a sticker you made</string>
+    <string name="sounds_yours">Yours with sound</string>
+    <string name="sounds_listen_hint">Tap to listen. Use the pencil to replace or remove the sound.</string>
+    <string name="sounds_edit">Edit sound</string>
+    <string name="sounds_empty_title">No stickers with sound yet</string>
+    <string name="sounds_empty_text">Make your first one from a video, a photo or a sticker you already have.</string>
+    <string name="sounds_pick_sticker">Which sticker gets a sound?</string>
+    <string name="sounds_open_pack">Open pack %1$s</string>
+    <string name="dev_company_role">CEO — A&amp;R Software Development</string>
+    <string name="dev_bio_personal">Software engineer, military police officer, husband and father. I founded A&amp;R Software Development to build digital products that solve real, everyday problems.</string>
+    <string name="dev_android">Native and cross-platform apps, offline-first.</string>
+    <string name="dev_desktop">Windows software, from utilities to native runtimes.</string>
+    <string name="dev_site">Website and portfolio</string>
+    <string name="dev_hire">I want an app like this</string>
+    <string name="about_project">Project</string>
+    <string name="about_all_releases">All releases (APK downloads)</string>
+    <string name="about_versions">Version history</string>
+    <string name="about_installed">installed</string>
+    <string name="about_licenses">Licenses</string>
+    <string name="about_license_app">MIT License · © 2026 Antônio Rafael</string>
+    <string name="about_license_mlkit">Google APIs Terms of Service</string>
+    <string name="about_license_whatsapp">Trademark of WhatsApp LLC. Stive Stickers is independent and not affiliated with WhatsApp.</string>
+    <string name="about_footer">MIT License · Made in Brazil 🇧🇷</string>
 </resources>

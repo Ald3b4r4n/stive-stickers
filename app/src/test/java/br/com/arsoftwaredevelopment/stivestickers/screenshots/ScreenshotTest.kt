@@ -27,6 +27,9 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import br.com.arsoftwaredevelopment.stivestickers.image.TextItem as I
 import br.com.arsoftwaredevelopment.stivestickers.image.TextKind as K
 import br.com.arsoftwaredevelopment.stivestickers.image.TextFont as F
+import androidx.compose.ui.test.hasText
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -342,19 +345,67 @@ class ScreenshotTest {
         }
     }
 
-    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
-    @Test @Config(sdk = [35], qualifiers = "pt-rBR-w393dp-h852dp-xxhdpi")
-    fun homeSound() {
-        samplePacks()
-        compose.setContent { StiveTheme(darkTheme = false) { HomeScreen(null, false, {}, {}, { _, _, _ -> }, {}, {}, {}) } }
+    private val openedPacks = mutableListOf<String>()
+
+    private fun sounds(dark: Boolean = false, newPack: String? = null) {
+        compose.setContent {
+            StiveTheme(darkTheme = dark) {
+                br.com.arsoftwaredevelopment.stivestickers.ui.sound.SoundsScreen(newPack, {}, {}, { openedPacks += it }, { openedPacks += "v:$it" }, { openedPacks += "f:$it" }, {})
+            }
+        }
         compose.waitForIdle()
-        compose.onNode(androidx.compose.ui.test.hasText("Figurinha com som")).performClick()
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(800)
-        com.github.takahirom.roborazzi.captureScreenRoboImage("$out/home_sound.png")
     }
 
-    @Test fun about() {
+    @Test @Config(sdk = [35], qualifiers = "pt-rBR-w393dp-h852dp-xxhdpi")
+    fun soundsSection() {
+        withSound(samplePacks(), 0, 2, 3)
+        sounds()
+        // Só as que têm som aparecem: uma legenda com o nome do pacote por figurinha.
+        assertEquals(3, compose.onAllNodes(hasText("Memes da firma")).fetchSemanticsNodes().size)
+        compose.onRoot().captureRoboImage("$out/sounds.png")
+        // "De uma foto" só oferece pacotes estáticos.
+        compose.onNode(hasText("De uma foto")).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Reações animadas")).assertDoesNotExist()
+        compose.onAllNodes(hasText("Memes da firma") and hasText("5 figurinhas"))[0].performClick()
+        assertTrue(openedPacks.single().startsWith("f:"))
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "pt-rBR-w393dp-h852dp-xxhdpi")
+    fun soundsEmpty() {
+        sounds(dark = true)
+        compose.onRoot().captureRoboImage("$out/sounds_empty_dark.png")
+    }
+
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    @Test @Config(sdk = [35], qualifiers = "pt-rBR-w393dp-h852dp-xxhdpi")
+    fun soundsNewFromPhoto() {
+        // Ao voltar do editor, a figurinha nova já abre pedindo o som.
+        sounds(newPack = samplePacks())
+        compose.mainClock.advanceTimeBy(800)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("$out/sounds_new.png")
+        compose.onNode(hasText("Gravar")).assertExists()
+        compose.onNode(hasText("Abrir pacote Memes da firma")).performClick()
+        assertEquals(1, openedPacks.size)
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "pt-rBR-w393dp-h852dp-xxhdpi")
+    fun homeSounds() {
+        withSound(samplePacks(), 0, 3)
+        shot("home_sounds") { StiveTheme(darkTheme = false) { HomeScreen(null, false, {}, {}, { _, _, _ -> }, {}, {}, {}) } }
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "pt-rBR-w393dp-h3600dp-xhdpi")
+    fun about() {
         shot("about") { StiveTheme(darkTheme = false) { AboutScreen({}) } }
+        Thread.sleep(500)
+        compose.waitForIdle()
+        compose.onNode(hasText("instalada")).assertExists()
+        compose.onRoot().captureRoboImage("$out/about.png")
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "en-rUS-w393dp-h3600dp-xhdpi")
+    fun aboutDark() {
+        shot("about_dark") { StiveTheme(darkTheme = true) { AboutScreen({}) } }
     }
 }

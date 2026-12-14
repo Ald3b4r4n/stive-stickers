@@ -3,6 +3,16 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.10.0] - 2026-12-14
+
+### Adicionado
+- **Seção Figurinhas com som**, aberta pela tela inicial: reúne as figurinhas com som de todos os pacotes. Toque para ouvir e use o lápis para trocar ou remover o som.
+- Na mesma seção, três jeitos de criar: **de um vídeo**, **de uma foto** (ao salvar, o app já pede o som) ou **numa figurinha pronta**.
+- Selo de som também nos pacotes da tela inicial.
+
+### Alterado
+- **Sobre** completo: apresentação do desenvolvedor com foto, tecnologias, links, histórico de versões e licenças.
+
 ## [1.9.0] - 2026-12-14
 
 ### Adicionado

@@ -624,7 +624,11 @@ private fun AddTile(enabled: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StickerSheet(pack: StickerPack, sticker: Sticker, onDismiss: () -> Unit) {
+internal fun StickerSheet(
+    pack: StickerPack, sticker: Sticker, onDismiss: () -> Unit,
+    /** Mostra o atalho para o pacote, quando a folha é aberta fora dele. */
+    onOpenPack: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -638,6 +642,7 @@ private fun StickerSheet(pack: StickerPack, sticker: Sticker, onDismiss: () -> U
             val previewModifier = Modifier.size(160.dp).clip(RoundedCornerShape(24.dp)).stickerBackground()
             if (pack.animated) AnimatedStickerImage(file, previewModifier) else StickerImage(file, previewModifier)
             StickerSoundSection(pack.id, sticker)
+            if (onOpenPack != null) PopButton(stringResource(R.string.sounds_open_pack, pack.name), null, onOpenPack, Modifier.fillMaxWidth())
             Text(stringResource(R.string.emoji), style = MaterialTheme.typography.labelLarge)
             EmojiPicker(
                 selected = sticker.emojis,

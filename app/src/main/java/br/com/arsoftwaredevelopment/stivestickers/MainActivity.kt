@@ -28,15 +28,19 @@ import br.com.arsoftwaredevelopment.stivestickers.ui.editor.AnimatedEditorScreen
 import br.com.arsoftwaredevelopment.stivestickers.ui.editor.EditorScreen
 import br.com.arsoftwaredevelopment.stivestickers.ui.home.HomeScreen
 import br.com.arsoftwaredevelopment.stivestickers.ui.pack.PackScreen
+import br.com.arsoftwaredevelopment.stivestickers.ui.sound.SoundsScreen
 import br.com.arsoftwaredevelopment.stivestickers.ui.theme.StiveTheme
 
 sealed interface Screen {
     data object Home : Screen
     data class Pack(val packId: String) : Screen
-    data class Editor(val packId: String, val initialImage: Uri? = null) : Screen
+    /** Com [sound], ao salvar volta para a seção de sons já pedindo o som da figurinha nova. */
+    data class Editor(val packId: String, val initialImage: Uri? = null, val sound: Boolean = false) : Screen
     /** Com [sound] e um pacote, a figurinha sai com o som do vídeo; sem pacote, só prepara o vídeo na galeria. */
     data class AnimatedEditor(val packId: String?, val media: Uri? = null, val sound: Boolean = false) : Screen
     data class GifBrowser(val packId: String?) : Screen
+    /** Seção das figurinhas com som. */
+    data object Sounds : Screen
     data object About : Screen
 }
 
@@ -47,6 +51,8 @@ class MainActivity : ComponentActivity() {
     private var sharedIsAnimated by mutableStateOf(false)
     /** Mídia escolhida no navegador sem pacote definido: aguarda a escolha do pacote animado. */
     private var pendingGif by mutableStateOf<Uri?>(null)
+    /** Pacote cuja última figurinha acabou de ser criada para receber um som. */
+    private var newSoundSticker by mutableStateOf<String?>(null)
     private var navForward = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,7 +84,7 @@ class MainActivity : ComponentActivity() {
                                     push(if (animated) Screen.AnimatedEditor(packId, uri) else Screen.Editor(packId, uri))
                                 },
                                 onSearchGifs = { push(Screen.GifBrowser(null)) },
-                                onSoundSticker = { packId -> push(Screen.AnimatedEditor(packId, null, sound = true)) },
+                                onOpenSounds = { push(Screen.Sounds) },
                                 onAbout = { push(Screen.About) },
                             )
                             is Screen.Pack -> PackScreen(
@@ -124,11 +130,24 @@ class MainActivity : ComponentActivity() {
                                 onClose = ::pop,
                                 onSaved = {
                                     navForward = false
+                                    if (screen.sound) {
+                                        newSoundSticker = screen.packId
+                                        stack = stack.dropLast(1)
+                                    } else
                                     // Após salvar, volta para o pacote (substitui o editor).
                                     stack = stack.dropLast(1).let { s ->
                                         if (s.lastOrNull() == Screen.Pack(screen.packId)) s else s + Screen.Pack(screen.packId)
                                     }
                                 },
+                            )
+                            Screen.Sounds -> SoundsScreen(
+                                newStickerPack = newSoundSticker,
+                                onNewStickerShown = { newSoundSticker = null },
+                                onBack = ::pop,
+                                onOpenPack = { push(Screen.Pack(it)) },
+                                onFromVideo = { push(Screen.AnimatedEditor(it, null, sound = true)) },
+                                onFromPhoto = { push(Screen.Editor(it, sound = true)) },
+                                onExportVideo = { push(Screen.AnimatedEditor(null, null, sound = true)) },
                             )
                             Screen.About -> AboutScreen(onBack = ::pop)
                         }

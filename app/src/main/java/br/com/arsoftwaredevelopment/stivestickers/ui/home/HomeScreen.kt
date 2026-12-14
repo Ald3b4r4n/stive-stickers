@@ -82,8 +82,6 @@ import br.com.arsoftwaredevelopment.stivestickers.ui.components.Wordmark
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.pop
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.popInk
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.PackInfoDialog
-import br.com.arsoftwaredevelopment.stivestickers.ui.components.PackPickerDialog
-import androidx.compose.material.icons.rounded.VideoLibrary
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.StickerImage
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.stickerBackground
 import br.com.arsoftwaredevelopment.stivestickers.ui.theme.Brand
@@ -108,8 +106,7 @@ fun HomeScreen(
     onOpenPack: (String) -> Unit,
     onCreateSticker: (packId: String, media: Uri?, animated: Boolean) -> Unit,
     onSearchGifs: () -> Unit,
-    /** Pacote que recebe a figurinha com som; null = só preparar o vídeo na galeria. */
-    onSoundSticker: (packId: String?) -> Unit,
+    onOpenSounds: () -> Unit,
     onAbout: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -128,8 +125,6 @@ fun HomeScreen(
     var showCreate by remember { mutableStateOf(false) }
     // Quando o pacote é criado a partir de uma imagem compartilhada, abre direto o editor.
     var createForShared by remember { mutableStateOf(false) }
-    var pickForSound by remember { mutableStateOf(false) }
-    var createForSound by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -157,7 +152,7 @@ fun HomeScreen(
                     HeroCard(onNewPack = { createForShared = false; showCreate = true })
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    QuickActions(onSearchGifs = onSearchGifs, onSoundSticker = { pickForSound = true })
+                    QuickActions(packs.sumOf { p -> p.stickers.count { it.soundFileName != null } }, onSearchGifs, onOpenSounds)
                 }
                 (updateStatus as? UpdateChecker.Status.Available)?.let { av ->
                     item(span = { GridItemSpan(maxLineSpan) }) { UpdateBanner(av.release.version, onAbout) }
@@ -186,24 +181,20 @@ fun HomeScreen(
             confirmLabel = stringResource(R.string.create),
             initialName = "",
             initialPublisher = lastPublisher(context),
-            onDismiss = { showCreate = false; createForShared = false; createForSound = false },
+            onDismiss = { showCreate = false; createForShared = false },
             // Vídeo/GIF recebido: pode virar pacote animado (padrão) ou estático (escolhe um quadro).
             // Foto recebida: o pacote só pode ser estático.
             animatedOption = when {
-                createForSound -> null
                 !createForShared -> false
                 sharedIsAnimated -> true
                 else -> null
             },
             onConfirm = { name, publisher, animatedChoice ->
                 saveLastPublisher(context, publisher)
-                val animated = if (createForSound) true else if (createForShared && !sharedIsAnimated) false else animatedChoice
+                val animated = if (createForShared && !sharedIsAnimated) false else animatedChoice
                 val pack = PackRepository.createPack(name, publisher, animated)
                 showCreate = false
-                if (createForSound) {
-                    createForSound = false
-                    onSoundSticker(pack.id)
-                } else if (createForShared && sharedImage != null) {
+                if (createForShared && sharedImage != null) {
                     val img = sharedImage
                     onSharedImageConsumed()
                     onCreateSticker(pack.id, img, pack.animated)
@@ -215,23 +206,6 @@ fun HomeScreen(
         )
     }
 
-    if (pickForSound) {
-        PackPickerDialog(
-            title = stringResource(R.string.snd_pick_pack),
-            packs = packs.filter { it.animated && !it.isFull },
-            onNewPack = { pickForSound = false; createForSound = true; showCreate = true },
-            onPick = { pickForSound = false; onSoundSticker(it.id) },
-            onDismiss = { pickForSound = false },
-            footer = {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.snd_export_instead)) },
-                    supportingContent = { Text(stringResource(R.string.snd_export_instead_hint)) },
-                    leadingContent = { Icon(Icons.Rounded.VideoLibrary, null) },
-                    modifier = Modifier.clickable { pickForSound = false; onSoundSticker(null) },
-                )
-            },
-        )
-    }
     if (sharedImage != null && !showCreate) {
         AlertDialog(
             onDismissRequest = onSharedImageConsumed,
@@ -314,7 +288,7 @@ private fun HeroCard(onNewPack: () -> Unit) {
 }
 
 @Composable
-private fun QuickActions(onSearchGifs: () -> Unit, onSoundSticker: () -> Unit) {
+private fun QuickActions(soundCount: Int, onSearchGifs: () -> Unit, onOpenSounds: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         QuickAction(
             Icons.Rounded.Gif, Brand.Sky,
@@ -323,8 +297,9 @@ private fun QuickActions(onSearchGifs: () -> Unit, onSoundSticker: () -> Unit) {
         )
         QuickAction(
             Icons.Rounded.GraphicEq, Brand.Mint,
-            stringResource(R.string.home_sound_sticker), stringResource(R.string.home_sound_sticker_hint),
-            onSoundSticker, Modifier.weight(1f).fillMaxHeight(),
+            stringResource(R.string.sounds_title),
+            if (soundCount > 0) pluralStringResource(R.plurals.stickers_count, soundCount, soundCount) else stringResource(R.string.home_sounds_hint),
+            onOpenSounds, Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }
@@ -466,6 +441,13 @@ private fun PackCard(pack: StickerPack, onClick: () -> Unit) {
                         .border(1.5.dp, Brand.Ink, RoundedCornerShape(6.dp))
                         .padding(horizontal = 6.dp, vertical = 1.dp),
                 )
+            }
+            if (pack.hasSounds) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape)
+                        .background(Brand.Mint).border(1.5.dp, Brand.Ink, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.GraphicEq, stringResource(R.string.snd_badge), tint = Brand.Ink, modifier = Modifier.size(14.dp)) }
             }
         }
         Spacer(Modifier.height(10.dp))

@@ -43,6 +43,7 @@ O **Stive Stickers** é um app Android nativo, de código aberto, para criar pac
 - 💬 **Textos, caixas e balões**: vários textos por figurinha, com estilos (contorno, sombra, caixa, 7 formatos de balão: fala, oval, quadrado, grito, sussurro, tremido e pensamento), fontes, cores, tamanho e giro. Toque no texto para mover e no X para excluir.
 - 🔎 **Navegador interno de GIFs**: pesquise no Tenor, GIPHY ou Google Imagens e transforme o GIF em figurinha com um toque.
 - 🔊 **Figurinha com som**: use o som do vídeo, escolha um áudio ou grave com o microfone (até 10 s). O som vai dentro do pacote e toca quando alguém toca na figurinha. Veja a [observação abaixo](#figurinhas-com-som).
+- 🎧 **Seção só de figurinhas com som**: ouça as de todos os pacotes num lugar só, troque os sons e crie novas a partir de um vídeo, uma foto ou uma figurinha pronta.
 - 📦 **Pacotes** estáticos ou animados, de 3 a 30 figurinhas, com ícone gerado automaticamente (dá para escolher outro).
 - 🗑️ **Excluir figurinhas** uma a uma ou várias de uma vez: toque e segure para selecionar.
 - ✅ **Envio para WhatsApp e WhatsApp Business**, com aviso quando o pacote já foi adicionado.
@@ -128,7 +129,7 @@ Os APKs ficam em `app/build/outputs/apk/`.
 O projeto segue o **[SemVer](https://semver.org/lang/pt-BR/)**:
 
 - A versão fica em [`version.properties`](version.properties) (`MAJOR.MINOR.PATCH`), e o `versionCode` é calculado como `MAJOR*10000 + MINOR*100 + PATCH`.
-- As mudanças são registradas no [`CHANGELOG.md`](CHANGELOG.md), que também aparece no app em *Sobre → Novidades da versão*.
+- As mudanças são registradas no [`CHANGELOG.md`](CHANGELOG.md), que também aparece no app em *Sobre → Histórico de versões*.
 - O script [`scripts/release.ps1`](scripts/release.ps1) incrementa a versão, roda os testes, gera o APK assinado, cria a tag `vX.Y.Z` e publica a release no GitHub com o APK e o SHA-256:
 
 ```powershell
@@ -198,6 +199,7 @@ Os apps **Sticker.ly** e **Sticker Maker for WhatsApp** foram analisados estatic
 - 💬 **Text, boxes and balloons**: several texts per sticker, with styles (outline, shadow, box, 7 balloon shapes: speech, oval, square, shout, whisper, wobbly and thought), fonts, colors, size and rotation. Tap a text to move it and the X to delete it.
 - 🔎 **Built-in GIF browser**: search Tenor, GIPHY or Google Images and turn a GIF into a sticker with one tap.
 - 🔊 **Sticker with sound**: use the video's sound, choose an audio file or record with the microphone (up to 10 s). The sound goes inside the pack and plays when someone taps the sticker. See the [note below](#stickers-with-sound).
+- 🎧 **A section just for stickers with sound**: listen to the ones from every pack in one place, replace their sounds and make new ones from a video, a photo or an existing sticker.
 - 📦 **Static or animated packs** of 3 to 30 stickers, with an auto-generated tray icon (you can pick another one).
 - 🗑️ **Delete stickers** one by one or several at once: touch and hold to select.
 - ✅ **Send to WhatsApp and WhatsApp Business**, with a notice when a pack is already added.
@@ -244,7 +246,7 @@ Requirements: JDK 17+ and the Android SDK (platform 37, build-tools 36). Create 
 ### Versioning & releases
 
 - **SemVer** in [`version.properties`](version.properties). `versionCode = MAJOR*10000 + MINOR*100 + PATCH`.
-- Changes are tracked in [`CHANGELOG.md`](CHANGELOG.md), which also appears in the app under *About → What's new*.
+- Changes are tracked in [`CHANGELOG.md`](CHANGELOG.md), which also appears in the app under *About → Version history*.
 - [`scripts/release.ps1`](scripts/release.ps1) bumps the version, runs the tests, builds the signed APK, tags `vX.Y.Z` and publishes the GitHub release with the APK and its SHA-256.
 - In the app, the home screen shows when a new version is out and *About → Download and install* downloads the release APK, verifies the published SHA-256, package, version and signature and opens the Android installer.
 
