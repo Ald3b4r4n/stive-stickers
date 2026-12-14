@@ -11,6 +11,10 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
+    <!-- Opcional: gravar com o microfone o som de uma figurinha (pedido só ao tocar em Gravar). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- Necessário (Android 11+) para detectar WhatsApp / WhatsApp Business. -->
     <queries>
         <package android:name="com.whatsapp" />

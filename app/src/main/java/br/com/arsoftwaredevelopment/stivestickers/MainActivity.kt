@@ -34,6 +34,7 @@ sealed interface Screen {
     data object Home : Screen
     data class Pack(val packId: String) : Screen
     data class Editor(val packId: String, val initialImage: Uri? = null) : Screen
+    /** Com [sound] e um pacote, a figurinha sai com o som do vídeo; sem pacote, só prepara o vídeo na galeria. */
     data class AnimatedEditor(val packId: String?, val media: Uri? = null, val sound: Boolean = false) : Screen
     data class GifBrowser(val packId: String?) : Screen
     data object About : Screen
@@ -77,7 +78,7 @@ class MainActivity : ComponentActivity() {
                                     push(if (animated) Screen.AnimatedEditor(packId, uri) else Screen.Editor(packId, uri))
                                 },
                                 onSearchGifs = { push(Screen.GifBrowser(null)) },
-                                onSoundSticker = { push(Screen.AnimatedEditor(null, null, sound = true)) },
+                                onSoundSticker = { packId -> push(Screen.AnimatedEditor(packId, null, sound = true)) },
                                 onAbout = { push(Screen.About) },
                             )
                             is Screen.Pack -> PackScreen(
@@ -92,7 +93,8 @@ class MainActivity : ComponentActivity() {
                             is Screen.AnimatedEditor -> AnimatedEditorScreen(
                                 packId = screen.packId,
                                 initialMedia = screen.media,
-                                soundMode = screen.sound,
+                                soundMode = screen.sound && screen.packId == null,
+                                startWithSound = screen.sound && screen.packId != null,
                                 onClose = ::pop,
                                 onSaved = {
                                     navForward = false

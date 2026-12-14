@@ -76,6 +76,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -104,6 +105,10 @@ import br.com.arsoftwaredevelopment.stivestickers.ui.components.AnimatedStickerI
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.StickerImage
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.stickerBackground
 import br.com.arsoftwaredevelopment.stivestickers.ui.editor.EmojiPicker
+import br.com.arsoftwaredevelopment.stivestickers.ui.sound.StickerSoundSection
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.GraphicEq
 import br.com.arsoftwaredevelopment.stivestickers.ui.theme.Brand
 import br.com.arsoftwaredevelopment.stivestickers.whatsapp.WhatsAppHelper
 import kotlinx.coroutines.Dispatchers
@@ -164,14 +169,30 @@ fun PackScreen(
     val msgCancel = stringResource(R.string.whatsapp_add_cancelled)
     val msgFailFmt = stringResource(R.string.whatsapp_add_failed)
     val msgNotInstalled = stringResource(R.string.whatsapp_not_installed)
+    val msgOldWhatsApp = stringResource(R.string.snd_old_whatsapp)
+    val msgSilent = stringResource(R.string.snd_added_silent)
+    // WhatsApp que recebeu o último pedido e o que recusou o pacote por causa do som.
+    var lastTarget by rememberSaveable { mutableStateOf(WhatsAppHelper.CONSUMER) }
+    var soundRefusedBy by remember { mutableStateOf<String?>(null) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         refreshTick++
         scope.launch {
             when (result.resultCode) {
-                Activity.RESULT_OK -> snackbar.showSnackbar(msgOk)
+                Activity.RESULT_OK -> snackbar.showSnackbar(
+                    when {
+                        pack?.hasSounds != true -> msgOk
+                        WhatsAppHelper.soundsTurnedOff(context, lastTarget) -> msgSilent
+                        !WhatsAppHelper.supportsSounds(context, lastTarget) -> msgOldWhatsApp
+                        else -> msgOk
+                    }
+                )
                 else -> {
                     val err = result.data?.getStringExtra(WhatsAppHelper.EXTRA_VALIDATION_ERROR)
+                    if (err != null && pack?.hasSounds == true && !WhatsAppHelper.soundsTurnedOff(context, lastTarget)) {
+                        soundRefusedBy = lastTarget
+                        return@launch
+                    }
                     snackbar.showSnackbar(if (err != null) msgFailFmt.format(err) else msgCancel)
                 }
             }
@@ -201,6 +222,7 @@ fun PackScreen(
     }
 
     fun launchAdd(pkg: String) {
+        lastTarget = pkg
         runCatching { launcher.launch(WhatsAppHelper.buildAddIntent(pack, pkg)) }
             .onFailure { scope.launch { snackbar.showSnackbar(msgNotInstalled) } }
     }
@@ -334,6 +356,15 @@ fun PackScreen(
                                     modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
                                 )
                             }
+                            if (s.soundFileName != null) {
+                                Box(
+                                    Modifier.align(Alignment.TopStart).padding(6.dp).size(24.dp).clip(CircleShape)
+                                        .background(Brand.Mint).border(2.dp, popInk(), CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Icons.Rounded.GraphicEq, stringResource(R.string.snd_badge), tint = Brand.Ink, modifier = Modifier.size(14.dp))
+                                }
+                            }
                             if (sel != null) {
                                 if (!isPicked) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.35f)))
                                 // Marcador de seleção
@@ -426,6 +457,22 @@ fun PackScreen(
             },
             confirmButton = {},
             dismissButton = { TextButton(onClick = { chooseWhatsApp = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    soundRefusedBy?.let { pkg ->
+        ConfirmDialog(
+            title = stringResource(R.string.snd_refused_title),
+            message = stringResource(
+                R.string.snd_refused_text,
+                stringResource(if (pkg == WhatsAppHelper.BUSINESS) R.string.whatsapp_business else R.string.whatsapp),
+            ),
+            confirmLabel = stringResource(R.string.snd_send_silent),
+            onDismiss = { soundRefusedBy = null },
+            onConfirm = {
+                soundRefusedBy = null
+                WhatsAppHelper.turnSoundsOff(context, pkg)
+                launchAdd(pkg)
+            },
         )
     }
     if (confirmDeleteMany) {
@@ -582,13 +629,15 @@ private fun StickerSheet(pack: StickerPack, sticker: Sticker, onDismiss: () -> U
     var confirmDelete by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
+                .padding(horizontal = 20.dp).padding(bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             val file = PackRepository.stickerFile(pack.id, sticker.fileName)
-            val previewModifier = Modifier.size(200.dp).clip(RoundedCornerShape(24.dp)).stickerBackground()
+            val previewModifier = Modifier.size(160.dp).clip(RoundedCornerShape(24.dp)).stickerBackground()
             if (pack.animated) AnimatedStickerImage(file, previewModifier) else StickerImage(file, previewModifier)
+            StickerSoundSection(pack.id, sticker)
             Text(stringResource(R.string.emoji), style = MaterialTheme.typography.labelLarge)
             EmojiPicker(
                 selected = sticker.emojis,

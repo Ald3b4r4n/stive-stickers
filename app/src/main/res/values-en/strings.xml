@@ -191,7 +191,7 @@
     <string name="sound_pick_hint">Pick a video with audio. It is trimmed to 5 s (the most sound WhatsApp keeps), made square 512×512 and saved to your gallery.</string>
     <string name="sound_trim_hint">Drag the yellow handles on the strip to choose the clip with the sound (5 s max). Tap play to hear how it will sound.</string>
     <string name="sound_export">Export to gallery</string>
-    <string name="sound_info">Stickers with sound can only be created inside WhatsApp itself: no other app can add audio to a sticker. Stive prepares the video in the right format for you to use there.</string>
+    <string name="sound_info">Use this mode if your WhatsApp does not accept sounds in packs from other apps yet. Stive prepares the video in the right format for WhatsApp\'s own sticker maker.</string>
     <string name="sound_done_title">Video saved!</string>
     <string name="sound_done_steps">It is in Gallery › Movies › Stive Stickers.\n\n1. Open a chat in WhatsApp.\n2. Tap Stickers › Create.\n3. Pick the saved video and keep the sound on.</string>
     <string name="sound_open_whatsapp">Open WhatsApp</string>
@@ -276,4 +276,40 @@
     <string name="style_shout">Shout</string>
     <string name="style_whisper">Whisper</string>
     <string name="style_wavy">Wobbly</string>
+
+    <!-- v1.9: som nas figurinhas -->
+    <string name="snd_title">Sound</string>
+    <string name="snd_listen">Listen</string>
+    <string name="snd_stop">Stop</string>
+    <string name="snd_remove">Remove sound</string>
+    <string name="snd_choose">Choose file</string>
+    <string name="snd_record">Record</string>
+    <string name="snd_hint">Up to 10 s, from an audio file, a video or the microphone. Plays when someone taps the sticker. Needs WhatsApp 2.26.48.10 or newer.</string>
+    <string name="snd_badge">Has sound</string>
+    <string name="snd_trim_title">Choose the clip</string>
+    <string name="snd_trim_hint">Tap or drag the waveform to move the clip. Volume is leveled automatically.</string>
+    <string name="snd_start">Start</string>
+    <string name="snd_end">End</string>
+    <string name="snd_length">%1$s s</string>
+    <string name="snd_use">Use this sound</string>
+    <string name="snd_no_audio">This file has no audio.</string>
+    <string name="snd_failed">Could not read the sound in this file.</string>
+    <string name="snd_failed_silent">Could not read the video\'s sound. The sticker was made without sound.</string>
+    <string name="snd_record_title">Record a sound</string>
+    <string name="snd_record_hint">Tap Record and speak. Recording stops by itself after 10 s.</string>
+    <string name="snd_recording">Recording… %1$s s</string>
+    <string name="snd_record_failed">Recording did not work. Try again.</string>
+    <string name="snd_mic_permission">Allow the microphone to record the sticker\'s sound.</string>
+    <string name="snd_with_sound">With sound</string>
+    <string name="snd_with_sound_hint">The clip\'s sound is included and plays when someone taps the sticker.</string>
+    <string name="snd_video_no_audio">This video has no audio. The sticker will have no sound.</string>
+    <string name="snd_preparing">Preparing the sound…</string>
+    <string name="snd_pick_pack">Sticker with sound: which pack?</string>
+    <string name="snd_export_instead">Just save the video to the gallery</string>
+    <string name="snd_export_instead_hint">To use in WhatsApp\'s own sticker maker, if yours does not accept sounds in packs yet</string>
+    <string name="snd_old_whatsapp">Pack added, but this WhatsApp cannot play the sounds yet. Update to version 2.26.48.10 or newer.</string>
+    <string name="snd_added_silent">Pack added without the sounds.</string>
+    <string name="snd_refused_title">The pack was refused</string>
+    <string name="snd_refused_text">%1$s refused this pack, probably because it does not accept stickers with sound yet. Send it without the sounds? They stay saved here and will be sent again once you update WhatsApp.</string>
+    <string name="snd_send_silent">Send without sound</string>
 </resources>

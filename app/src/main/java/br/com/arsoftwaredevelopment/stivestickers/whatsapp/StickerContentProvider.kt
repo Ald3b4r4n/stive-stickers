@@ -20,7 +20,7 @@ import java.io.FileNotFoundException
  *   content://<authority>/metadata                     -> todos os pacotes
  *   content://<authority>/metadata/<id>                -> um pacote
  *   content://<authority>/stickers/<id>                -> figurinhas do pacote
- *   content://<authority>/stickers_asset/<id>/<arquivo> -> bytes (webp/png)
+ *   content://<authority>/stickers_asset/<id>/<arquivo> -> bytes (webp/png e sons opus/m4a)
  *
  * Os nomes de colunas abaixo são os mesmos observados nos ContentProviders dos apps
  * de referência analisados com o REA (ver docs/REVERSE_ENGINEERING.md).
@@ -57,6 +57,8 @@ class StickerContentProvider : ContentProvider() {
         // Colunas de figurinhas
         const val STICKER_FILE_NAME = "sticker_file_name"
         const val STICKER_FILE_EMOJI = "sticker_emoji"
+        /** Som opcional da figurinha (WhatsApp 2.26.48.10+); versões antigas ignoram a coluna. */
+        const val STICKER_SOUND_FILE_NAME = "sticker_sound_file_name"
     }
 
     private val matcher = UriMatcher(UriMatcher.NO_MATCH).apply {
@@ -112,9 +114,14 @@ class StickerContentProvider : ContentProvider() {
     }
 
     private fun stickersCursor(uri: Uri): Cursor {
-        val cursor = MatrixCursor(arrayOf(STICKER_FILE_NAME, STICKER_FILE_EMOJI))
-        PackRepository.snapshot().firstOrNull { it.id == uri.lastPathSegment }?.stickers?.forEach {
-            cursor.addRow(arrayOf(it.fileName, it.emojis.joinToString(",")))
+        val cursor = MatrixCursor(arrayOf(STICKER_FILE_NAME, STICKER_FILE_EMOJI, STICKER_SOUND_FILE_NAME))
+        val silent = WhatsAppHelper.soundsTurnedOff(requireNotNull(context), callingPackage)
+        PackRepository.snapshot().firstOrNull { it.id == uri.lastPathSegment }?.let { pack ->
+            pack.stickers.forEach { s ->
+                // Um som que não abre faria o WhatsApp recusar o pacote inteiro.
+                val sound = s.soundFileName?.takeIf { !silent && PackRepository.stickerFile(pack.id, it).length() > 0 }
+                cursor.addRow(arrayOf(s.fileName, s.emojis.joinToString(","), sound))
+            }
         }
         cursor.setNotificationUri(requireNotNull(context).contentResolver, uri)
         return cursor
@@ -127,7 +134,8 @@ class StickerContentProvider : ContentProvider() {
         val packId = segments[1]
         val fileName = segments[2]
         val pack = PackRepository.get(packId) ?: throw FileNotFoundException("Pacote não encontrado")
-        val allowed = pack.stickers.any { it.fileName == fileName } || pack.trayFileName == fileName
+        val allowed = pack.trayFileName == fileName ||
+            pack.stickers.any { it.fileName == fileName || it.soundFileName == fileName }
         if (!allowed) throw FileNotFoundException("Arquivo não pertence ao pacote")
         val file = PackRepository.stickerFile(packId, fileName)
         if (!file.exists()) throw FileNotFoundException(file.name)
@@ -139,7 +147,12 @@ class StickerContentProvider : ContentProvider() {
         CODE_ALL_METADATA -> "vnd.android.cursor.dir/vnd.$AUTHORITY.$METADATA"
         CODE_SINGLE_METADATA -> "vnd.android.cursor.item/vnd.$AUTHORITY.$METADATA"
         CODE_STICKERS -> "vnd.android.cursor.dir/vnd.$AUTHORITY.$STICKERS"
-        CODE_ASSET -> if (uri.lastPathSegment.orEmpty().endsWith(".png")) "image/png" else "image/webp"
+        CODE_ASSET -> when (uri.lastPathSegment.orEmpty().substringAfterLast('.')) {
+            "png" -> "image/png"
+            "opus" -> "audio/ogg"
+            "m4a" -> "audio/mp4"
+            else -> "image/webp"
+        }
         else -> null
     }
 

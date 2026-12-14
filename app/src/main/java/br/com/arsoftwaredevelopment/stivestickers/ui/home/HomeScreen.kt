@@ -82,6 +82,8 @@ import br.com.arsoftwaredevelopment.stivestickers.ui.components.Wordmark
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.pop
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.popInk
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.PackInfoDialog
+import br.com.arsoftwaredevelopment.stivestickers.ui.components.PackPickerDialog
+import androidx.compose.material.icons.rounded.VideoLibrary
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.StickerImage
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.stickerBackground
 import br.com.arsoftwaredevelopment.stivestickers.ui.theme.Brand
@@ -106,7 +108,8 @@ fun HomeScreen(
     onOpenPack: (String) -> Unit,
     onCreateSticker: (packId: String, media: Uri?, animated: Boolean) -> Unit,
     onSearchGifs: () -> Unit,
-    onSoundSticker: () -> Unit,
+    /** Pacote que recebe a figurinha com som; null = só preparar o vídeo na galeria. */
+    onSoundSticker: (packId: String?) -> Unit,
     onAbout: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -125,6 +128,8 @@ fun HomeScreen(
     var showCreate by remember { mutableStateOf(false) }
     // Quando o pacote é criado a partir de uma imagem compartilhada, abre direto o editor.
     var createForShared by remember { mutableStateOf(false) }
+    var pickForSound by remember { mutableStateOf(false) }
+    var createForSound by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -152,7 +157,7 @@ fun HomeScreen(
                     HeroCard(onNewPack = { createForShared = false; showCreate = true })
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    QuickActions(onSearchGifs = onSearchGifs, onSoundSticker = onSoundSticker)
+                    QuickActions(onSearchGifs = onSearchGifs, onSoundSticker = { pickForSound = true })
                 }
                 (updateStatus as? UpdateChecker.Status.Available)?.let { av ->
                     item(span = { GridItemSpan(maxLineSpan) }) { UpdateBanner(av.release.version, onAbout) }
@@ -181,20 +186,24 @@ fun HomeScreen(
             confirmLabel = stringResource(R.string.create),
             initialName = "",
             initialPublisher = lastPublisher(context),
-            onDismiss = { showCreate = false; createForShared = false },
+            onDismiss = { showCreate = false; createForShared = false; createForSound = false },
             // Vídeo/GIF recebido: pode virar pacote animado (padrão) ou estático (escolhe um quadro).
             // Foto recebida: o pacote só pode ser estático.
             animatedOption = when {
+                createForSound -> null
                 !createForShared -> false
                 sharedIsAnimated -> true
                 else -> null
             },
             onConfirm = { name, publisher, animatedChoice ->
                 saveLastPublisher(context, publisher)
-                val animated = if (createForShared && !sharedIsAnimated) false else animatedChoice
+                val animated = if (createForSound) true else if (createForShared && !sharedIsAnimated) false else animatedChoice
                 val pack = PackRepository.createPack(name, publisher, animated)
                 showCreate = false
-                if (createForShared && sharedImage != null) {
+                if (createForSound) {
+                    createForSound = false
+                    onSoundSticker(pack.id)
+                } else if (createForShared && sharedImage != null) {
                     val img = sharedImage
                     onSharedImageConsumed()
                     onCreateSticker(pack.id, img, pack.animated)
@@ -206,6 +215,23 @@ fun HomeScreen(
         )
     }
 
+    if (pickForSound) {
+        PackPickerDialog(
+            title = stringResource(R.string.snd_pick_pack),
+            packs = packs.filter { it.animated && !it.isFull },
+            onNewPack = { pickForSound = false; createForSound = true; showCreate = true },
+            onPick = { pickForSound = false; onSoundSticker(it.id) },
+            onDismiss = { pickForSound = false },
+            footer = {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.snd_export_instead)) },
+                    supportingContent = { Text(stringResource(R.string.snd_export_instead_hint)) },
+                    leadingContent = { Icon(Icons.Rounded.VideoLibrary, null) },
+                    modifier = Modifier.clickable { pickForSound = false; onSoundSticker(null) },
+                )
+            },
+        )
+    }
     if (sharedImage != null && !showCreate) {
         AlertDialog(
             onDismissRequest = onSharedImageConsumed,

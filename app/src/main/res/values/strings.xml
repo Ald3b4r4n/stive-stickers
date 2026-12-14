@@ -203,7 +203,7 @@
     <string name="sound_pick_hint">Escolha um vídeo com áudio. Ele será cortado em até 5 s (o máximo de som que o WhatsApp aproveita), quadrado 512×512, e salvo na galeria.</string>
     <string name="sound_trim_hint">Arraste as alças amarelas da faixa para escolher o trecho com o som (máximo de 5 s). Toque no play para ouvir como vai ficar.</string>
     <string name="sound_export">Exportar para a galeria</string>
-    <string name="sound_info">Figurinhas com som só podem ser criadas dentro do próprio WhatsApp: nenhum app externo consegue adicionar áudio a uma figurinha. O Stive prepara o vídeo no formato certo para você usar lá.</string>
+    <string name="sound_info">Use este modo se o seu WhatsApp ainda não aceita som em pacotes de outros apps. O Stive prepara o vídeo no formato certo para o criador de figurinhas do próprio WhatsApp.</string>
     <string name="sound_done_title">Vídeo salvo!</string>
     <string name="sound_done_steps">Está em Galeria › Filmes › Stive Stickers.\n\n1. Abra uma conversa no WhatsApp.\n2. Toque em Figurinhas › Criar.\n3. Escolha o vídeo salvo e mantenha o som ativado.</string>
     <string name="sound_open_whatsapp">Abrir WhatsApp</string>
@@ -288,4 +288,40 @@
     <string name="style_shout">Grito</string>
     <string name="style_whisper">Sussurro</string>
     <string name="style_wavy">Tremido</string>
+
+    <!-- v1.9: som nas figurinhas -->
+    <string name="snd_title">Som</string>
+    <string name="snd_listen">Ouvir</string>
+    <string name="snd_stop">Parar</string>
+    <string name="snd_remove">Remover som</string>
+    <string name="snd_choose">Escolher arquivo</string>
+    <string name="snd_record">Gravar</string>
+    <string name="snd_hint">Até 10 s, de um áudio, vídeo ou do microfone. Toca quando alguém toca na figurinha. Precisa do WhatsApp 2.26.48.10 ou mais novo.</string>
+    <string name="snd_badge">Tem som</string>
+    <string name="snd_trim_title">Escolha o trecho</string>
+    <string name="snd_trim_hint">Toque ou arraste o desenho do som para levar o trecho a outro ponto. O volume é nivelado sozinho.</string>
+    <string name="snd_start">Início</string>
+    <string name="snd_end">Fim</string>
+    <string name="snd_length">%1$s s</string>
+    <string name="snd_use">Usar este som</string>
+    <string name="snd_no_audio">Este arquivo não tem áudio.</string>
+    <string name="snd_failed">Não foi possível ler o som deste arquivo.</string>
+    <string name="snd_failed_silent">Não foi possível ler o som do vídeo. A figurinha foi gerada sem som.</string>
+    <string name="snd_record_title">Gravar som</string>
+    <string name="snd_record_hint">Toque em Gravar e fale. A gravação para sozinha em 10 s.</string>
+    <string name="snd_recording">Gravando… %1$s s</string>
+    <string name="snd_record_failed">A gravação não funcionou. Tente de novo.</string>
+    <string name="snd_mic_permission">Permita o microfone para gravar o som da figurinha.</string>
+    <string name="snd_with_sound">Com som</string>
+    <string name="snd_with_sound_hint">O som do trecho vai junto e toca quando alguém toca na figurinha.</string>
+    <string name="snd_video_no_audio">Este vídeo não tem áudio. A figurinha vai ficar sem som.</string>
+    <string name="snd_preparing">Preparando o som…</string>
+    <string name="snd_pick_pack">Figurinha com som: em qual pacote?</string>
+    <string name="snd_export_instead">Só salvar o vídeo na galeria</string>
+    <string name="snd_export_instead_hint">Para usar no criador do próprio WhatsApp, se o seu ainda não aceita som em pacotes</string>
+    <string name="snd_old_whatsapp">Pacote adicionado, mas este WhatsApp ainda não toca os sons. Atualize para a versão 2.26.48.10 ou mais nova.</string>
+    <string name="snd_added_silent">Pacote adicionado sem os sons.</string>
+    <string name="snd_refused_title">O pacote foi recusado</string>
+    <string name="snd_refused_text">O %1$s recusou este pacote, provavelmente porque ele ainda não aceita figurinhas com som. Quer enviar sem os sons? Eles continuam salvos aqui e voltam a ser enviados quando você atualizar o WhatsApp.</string>
+    <string name="snd_send_silent">Enviar sem som</string>
 </resources>

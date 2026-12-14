@@ -20,6 +20,8 @@ object StickerLimits {
 data class Sticker(
     val fileName: String,
     val emojis: List<String>,
+    /** Som opcional (.opus ou .m4a), na mesma pasta da figurinha; toca ao tocar nela no WhatsApp. */
+    val soundFileName: String? = null,
 )
 
 data class StickerPack(
@@ -34,5 +36,6 @@ data class StickerPack(
     val animated: Boolean = false,
 ) {
     val canSendToWhatsApp: Boolean get() = stickers.size >= StickerLimits.MIN_STICKERS && trayFileName != null
+    val hasSounds: Boolean get() = stickers.any { it.soundFileName != null }
     val isFull: Boolean get() = stickers.size >= StickerLimits.MAX_STICKERS
 }

@@ -235,6 +235,8 @@ fun PackPickerDialog(
     onNewPack: () -> Unit,
     onPick: (br.com.arsoftwaredevelopment.stivestickers.data.StickerPack) -> Unit,
     onDismiss: () -> Unit,
+    /** Opção extra no fim da lista. */
+    footer: (@Composable () -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -264,6 +266,7 @@ fun PackPickerDialog(
                         modifier = Modifier.clickable { onPick(p) },
                     )
                 }
+                if (footer != null) item { footer() }
             }
         },
         confirmButton = {},

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -87,6 +88,9 @@ import br.com.arsoftwaredevelopment.stivestickers.animated.FrameSource
 import br.com.arsoftwaredevelopment.stivestickers.animated.SoundStickerExporter
 import br.com.arsoftwaredevelopment.stivestickers.data.PackRepository
 import br.com.arsoftwaredevelopment.stivestickers.image.StickerSpec
+import br.com.arsoftwaredevelopment.stivestickers.sound.SoundEncoder
+import br.com.arsoftwaredevelopment.stivestickers.sound.StickerSound
+import br.com.arsoftwaredevelopment.stivestickers.ui.sound.SoundPlayChip
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.AnimatedStickerImage
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.ConfirmDialog
 import br.com.arsoftwaredevelopment.stivestickers.ui.components.PopButton
@@ -107,8 +111,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Editor de figurinhas animadas (vídeo, GIF ou WebP) e, com [soundMode],
- * preparação de vídeo para a "figurinha com som" do WhatsApp.
+ * Editor de figurinhas animadas (vídeo, GIF ou WebP), com o som do vídeo se [startWithSound]
+ * ou se o usuário ligar. Com [soundMode], só prepara o vídeo para o criador do próprio WhatsApp.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,9 +122,14 @@ fun AnimatedEditorScreen(
     soundMode: Boolean,
     onClose: () -> Unit,
     onSaved: () -> Unit,
+    startWithSound: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var withSound by remember { mutableStateOf(startWithSound) }
+    // Som pronto da figurinha gerada e o arquivo temporário para ouvi-lo no resultado.
+    var resultSound by remember { mutableStateOf<StickerSound?>(null) }
+    var resultSoundFile by remember { mutableStateOf<File?>(null) }
 
     var mediaUri by remember { mutableStateOf<Uri?>(null) }
     var source by remember { mutableStateOf<FrameSource?>(null) }
@@ -152,7 +161,9 @@ fun AnimatedEditorScreen(
     val maxWindow = if (soundMode) SoundStickerExporter.MAX_DURATION_MS else AnimatedStickerMaker.MAX_DURATION_MS
 
     val msgUnsupported = stringResource(if (soundMode) R.string.anim_unsupported_video else R.string.anim_unsupported)
-    val msgNoAudio = stringResource(R.string.sound_no_audio)
+    val msgNoAudio = stringResource(if (soundMode) R.string.sound_no_audio else R.string.snd_video_no_audio)
+    val msgSound = stringResource(R.string.snd_preparing)
+    val msgSoundFailed = stringResource(R.string.snd_failed_silent)
     val msgLoading = stringResource(R.string.anim_loading)
     val msgAi = stringResource(R.string.ai_processing)
     val msgCompress = stringResource(R.string.anim_compressing)
@@ -184,7 +195,7 @@ fun AnimatedEditorScreen(
                 if (source == null) onClose()
                 return@launch
             }
-            if (soundMode && !src.hasAudio) toast(msgNoAudio)
+            if ((soundMode || startWithSound) && !src.hasAudio) toast(msgNoAudio)
             playing = false
             source?.close()
             source = src
@@ -253,10 +264,32 @@ fun AnimatedEditorScreen(
                     }
                     }
                 }
-                val f = File(context.cacheDir, "anim_preview_${System.currentTimeMillis()}.webp")
-                withContext(Dispatchers.IO) { f.writeBytes(r.bytes) }
+                var sound: StickerSound? = null
+                val audioUri = src.playableUri
+                if (withSound && src.hasAudio && audioUri != null) {
+                    busy = msgSound
+                    sound = try {
+                        SoundEncoder.encode(context, audioUri, startMs.toLong(), endMs.toLong())
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (t: Throwable) {
+                        Log.w("AnimatedEditor", "Som não pôde ser preparado", t)
+                        toast(msgSoundFailed)
+                        null
+                    }
+                }
+                val stamp = System.currentTimeMillis()
+                val f = File(context.cacheDir, "anim_preview_$stamp.webp")
+                val sf = sound?.let { File(context.cacheDir, "anim_preview_$stamp.${it.extension}") }
+                withContext(Dispatchers.IO) {
+                    f.writeBytes(r.bytes)
+                    sound?.let { sf?.writeBytes(it.bytes) }
+                }
                 resultFile?.delete()
+                resultSoundFile?.delete()
                 resultFile = f
+                resultSound = sound
+                resultSoundFile = sf
                 result = r
             } catch (c: CancellationException) {
                 throw c
@@ -391,7 +424,7 @@ fun AnimatedEditorScreen(
                                         playing = playing,
                                         onPlayingChange = { playing = it },
                                         frameLock = frameLock,
-                                        soundByDefault = soundMode,
+                                        soundByDefault = soundMode || withSound,
                                         maxWindowMs = maxWindow,
                                         onRangeChange = { st, en -> startMs = st; endMs = en },
                                     )
@@ -400,6 +433,22 @@ fun AnimatedEditorScreen(
                                     stringResource(if (soundMode) R.string.sound_trim_hint else R.string.anim_trim_hint),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+
+                                // Som do vídeo na figurinha
+                                if (!soundMode && source?.hasAudio == true) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Rounded.GraphicEq, null, tint = Brand.Coral, modifier = Modifier.size(20.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(stringResource(R.string.snd_with_sound), style = MaterialTheme.typography.titleSmall)
+                                            Text(
+                                                stringResource(R.string.snd_with_sound_hint),
+                                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        Switch(checked = withSound, onCheckedChange = { withSound = it })
+                                    }
+                                }
 
                                 // Enquadramento
                                 SectionTitle(stringResource(if (soundMode) R.string.anim_framing else R.string.framing_and_text))
@@ -511,14 +560,16 @@ fun AnimatedEditorScreen(
                         stringResource(R.string.anim_result_info, r.frameCount, r.bytes.size / 1024),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    resultSoundFile?.let { SoundPlayChip(it) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     val id = packId ?: return@TextButton
                     val bytes = r.bytes
+                    val sound = resultSound
                     scope.launch {
-                        val ok = withContext(Dispatchers.IO) { runCatching { PackRepository.addSticker(id, bytes, emojis) }.isSuccess }
+                        val ok = withContext(Dispatchers.IO) { runCatching { PackRepository.addSticker(id, bytes, emojis, sound) }.isSuccess }
                         result = null
                         if (ok) { toast(msgSaved); onSaved() }
                     }

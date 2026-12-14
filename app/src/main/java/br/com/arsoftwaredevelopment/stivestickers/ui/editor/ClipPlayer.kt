@@ -122,7 +122,7 @@ internal fun ClipPlayer(
     val setPlaying by rememberUpdatedState(onPlayingChange)
 
     var position by remember(source) { mutableFloatStateOf(startMs) }
-    var muted by remember { mutableStateOf(!soundByDefault) }
+    var muted by remember(soundByDefault) { mutableStateOf(!soundByDefault) }
     var still by remember(source) { mutableStateOf<Bitmap?>(null) }
     var preparing by remember { mutableStateOf(false) }
     var videoSize by remember { mutableStateOf(VideoSize.UNKNOWN) }

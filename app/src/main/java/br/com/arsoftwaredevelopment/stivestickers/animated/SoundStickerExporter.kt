@@ -30,10 +30,10 @@ import kotlin.coroutines.resumeWithException
 import kotlin.math.max
 
 /**
- * "Figurinha com som": o WhatsApp ainda não aceita áudio em pacotes de terceiros
- * (o contrato público só tem WebP). Então o Stive Stickers prepara o vídeo —
- * trecho de até 5 s, quadrado 512x512, com o áudio original — e salva na galeria,
- * pronto para o criador de figurinhas com som do próprio WhatsApp.
+ * Caminho alternativo da "figurinha com som", para quem usa um WhatsApp que ainda não aceita
+ * som em pacotes de outros apps: prepara o vídeo — trecho de até 5 s, quadrado 512x512, com o
+ * áudio original — e salva na galeria, pronto para o criador de figurinhas do próprio WhatsApp.
+ * O caminho principal (som dentro do pacote) está no pacote `sound`.
  */
 object SoundStickerExporter {
 

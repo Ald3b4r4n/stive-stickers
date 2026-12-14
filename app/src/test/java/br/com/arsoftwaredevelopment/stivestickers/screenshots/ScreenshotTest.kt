@@ -302,6 +302,58 @@ class ScreenshotTest {
         com.github.takahirom.roborazzi.captureScreenRoboImage("$out/pack_select_confirm.png")
     }
 
+    private fun withSound(packId: String, vararg indexes: Int) {
+        val silence = byteArrayOf(0xF8.toByte(), 0xFF.toByte(), 0xFE.toByte())
+        val ogg = br.com.arsoftwaredevelopment.stivestickers.sound.OggOpus.mux(List(51) { silence }, 312, 48_000, 1)
+        val stickers = PackRepository.get(packId)!!.stickers
+        indexes.forEach {
+            PackRepository.setSound(packId, stickers[it].fileName, br.com.arsoftwaredevelopment.stivestickers.sound.StickerSound(ogg, "opus"))
+        }
+    }
+
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    @Test @Config(sdk = [35], qualifiers = "pt-rBR-w393dp-h852dp-xxhdpi")
+    fun packSound() {
+        val id = samplePacks()
+        withSound(id, 0, 3)
+        compose.setContent { StiveTheme(darkTheme = false) { PackScreen(id, {}, {}, {}, {}, {}, {}) } }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("$out/pack_sound.png")
+        compose.onAllNodes(androidx.compose.ui.test.hasText("😀"))[0].performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(800)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("$out/pack_sound_sheet.png")
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "pt-rBR-w393dp-h852dp-xxhdpi")
+    fun soundTrimmer() {
+        val peaks = FloatArray(72) { i -> (0.15f + 0.8f * kotlin.math.abs(kotlin.math.sin(i * 0.37f) * kotlin.math.cos(i * 0.11f))) }
+        shot("sound_trimmer") {
+            StiveTheme(darkTheme = false) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(24.dp)) {
+                        br.com.arsoftwaredevelopment.stivestickers.ui.sound.SoundTrimmer(
+                            durationMs = 31_000, startMs = 8_200f, endMs = 14_900f, peaks = peaks, positionMs = 10_500,
+                            onRange = { _, _ -> }, onPlay = {},
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    @Test @Config(sdk = [35], qualifiers = "pt-rBR-w393dp-h852dp-xxhdpi")
+    fun homeSound() {
+        samplePacks()
+        compose.setContent { StiveTheme(darkTheme = false) { HomeScreen(null, false, {}, {}, { _, _, _ -> }, {}, {}, {}) } }
+        compose.waitForIdle()
+        compose.onNode(androidx.compose.ui.test.hasText("Figurinha com som")).performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(800)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("$out/home_sound.png")
+    }
+
     @Test fun about() {
         shot("about") { StiveTheme(darkTheme = false) { AboutScreen({}) } }
     }

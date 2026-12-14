@@ -3,6 +3,19 @@
 Todas as mudanças relevantes do Stive Stickers são registradas aqui.
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.9.0] - 2026-12-14
+
+### Adicionado
+- **Som dentro do pacote**: o WhatsApp liberou sons em figurinhas de outros apps, e o Stive agora envia a figurinha já com o som. Cada figurinha pode ter um som de até 10 s, que toca quando alguém toca nela. Precisa do WhatsApp 2.26.48.10 ou mais novo.
+- **Som do vídeo nas figurinhas animadas**: ligue *Com som* no editor e o som do trecho escolhido vai junto.
+- **Som em qualquer figurinha, inclusive parada**: toque na figurinha do pacote e use *Escolher arquivo* (áudio ou vídeo) ou *Gravar* (microfone). Dá para escolher o trecho, ouvir, trocar e remover. O volume é nivelado sozinho.
+- Figurinhas com som ganham um selo verde no pacote.
+- Se o WhatsApp recusar o pacote por causa do som (há relatos com o WhatsApp Business), o app oferece enviar sem os sons, que continuam salvos.
+
+### Alterado
+- *Figurinha com som*, na tela inicial, agora cria a figurinha direto num pacote animado. O modo antigo, que só salva o vídeo na galeria, continua disponível na mesma tela.
+- Nova permissão opcional de microfone, pedida só ao tocar em *Gravar*.
+
 ## [1.8.0] - 2026-12-09
 
 ### Adicionado

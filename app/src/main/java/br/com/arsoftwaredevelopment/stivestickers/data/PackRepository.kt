@@ -2,6 +2,7 @@ package br.com.arsoftwaredevelopment.stivestickers.data
 
 import android.content.Context
 import br.com.arsoftwaredevelopment.stivestickers.image.ImageUtils
+import br.com.arsoftwaredevelopment.stivestickers.sound.StickerSound
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +15,7 @@ import java.util.UUID
  * Armazena os pacotes em arquivos locais:
  *   files/packs/<id>/pack.json
  *   files/packs/<id>/<figurinha>.webp
+ *   files/packs/<id>/<som>.opus (ou .m4a)
  *   files/packs/<id>/tray_<versão>.png
  *
  * É inicializado tanto pelo Application quanto pelo ContentProvider
@@ -72,13 +74,13 @@ object PackRepository {
         reload()
     }
 
-    /** Adiciona uma figurinha já codificada em WebP 512x512. */
-    fun addSticker(packId: String, webpBytes: ByteArray, emojis: List<String>) = mutate(packId) { pack ->
+    /** Adiciona uma figurinha já codificada em WebP 512x512, com som opcional. */
+    fun addSticker(packId: String, webpBytes: ByteArray, emojis: List<String>, sound: StickerSound? = null) = mutate(packId) { pack ->
         require(!pack.isFull) { "Pacote cheio" }
         val fileName = "s_" + UUID.randomUUID().toString().replace("-", "").take(10) + ".webp"
         stickerFile(packId, fileName).writeBytes(webpBytes)
         val updated = pack.copy(
-            stickers = pack.stickers + Sticker(fileName, emojis.take(StickerLimits.MAX_EMOJIS)),
+            stickers = pack.stickers + Sticker(fileName, emojis.take(StickerLimits.MAX_EMOJIS), sound?.let { writeSound(packId, it) }),
             imageDataVersion = pack.imageDataVersion + 1,
         )
         if (updated.trayFileName == null) writeTray(updated, fileName) else updated
@@ -90,6 +92,7 @@ object PackRepository {
     fun deleteStickers(packId: String, fileNames: Set<String>) = mutate(packId) { pack ->
         if (fileNames.isEmpty()) return@mutate pack
         fileNames.forEach { stickerFile(packId, it).delete() }
+        pack.stickers.filter { it.fileName in fileNames }.forEach { s -> s.soundFileName?.let { stickerFile(packId, it).delete() } }
         val remaining = pack.stickers.filterNot { it.fileName in fileNames }
         val updated = pack.copy(stickers = remaining, imageDataVersion = pack.imageDataVersion + 1)
         when {
@@ -114,7 +117,25 @@ object PackRepository {
         )
     }
 
+    /** Coloca, troca ou (com null) remove o som de uma figurinha. */
+    fun setSound(packId: String, fileName: String, sound: StickerSound?) = mutate(packId) { pack ->
+        val old = pack.stickers.firstOrNull { it.fileName == fileName } ?: return@mutate pack
+        val newName = sound?.let { writeSound(packId, it) }
+        old.soundFileName?.let { stickerFile(packId, it).delete() }
+        pack.copy(
+            stickers = pack.stickers.map { if (it.fileName == fileName) it.copy(soundFileName = newName) else it },
+            imageDataVersion = pack.imageDataVersion + 1,
+        )
+    }
+
     // ---------------------------------------------------------------------------------
+
+    /** Grava o som com nome novo a cada troca, para o WhatsApp não reaproveitar o anterior. */
+    private fun writeSound(packId: String, sound: StickerSound): String {
+        val name = "a_" + UUID.randomUUID().toString().replace("-", "").take(10) + "." + sound.extension
+        stickerFile(packId, name).writeBytes(sound.bytes)
+        return name
+    }
 
     /** O ícone (tray) do WhatsApp precisa ser PNG 96x96 com no máximo 50 KB. */
     private fun writeTray(pack: StickerPack, sourceSticker: String): StickerPack {
@@ -155,7 +176,10 @@ object PackRepository {
             stickers = (0 until arr.length()).map { i ->
                 val s = arr.getJSONObject(i)
                 val e = s.optJSONArray("emojis") ?: JSONArray()
-                Sticker(s.getString("file"), (0 until e.length()).map { e.getString(it) })
+                Sticker(
+                    s.getString("file"), (0 until e.length()).map { e.getString(it) },
+                    s.optString("sound").takeIf { it.isNotBlank() },
+                )
             },
         )
     }.getOrNull()
@@ -171,7 +195,10 @@ object PackRepository {
             .put("animated", pack.animated)
             .put("stickers", JSONArray().apply {
                 pack.stickers.forEach {
-                    put(JSONObject().put("file", it.fileName).put("emojis", JSONArray(it.emojis)))
+                    put(
+                        JSONObject().put("file", it.fileName).put("emojis", JSONArray(it.emojis))
+                            .put("sound", it.soundFileName ?: "")
+                    )
                 }
             })
         val dir = packDir(pack.id).apply { mkdirs() }

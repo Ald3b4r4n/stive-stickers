@@ -25,6 +25,42 @@ object WhatsAppHelper {
         false
     }
 
+    /** Primeira versão do WhatsApp para Android que toca sons de figurinhas de outros apps. */
+    private val SOUND_MIN_VERSION = listOf(2, 26, 48, 10)
+    private const val PREFS = "whatsapp"
+
+    private fun packageInfo(context: Context, pkg: String) =
+        runCatching { context.packageManager.getPackageInfo(pkg, 0) }.getOrNull()
+
+    /** A versão instalada de [pkg] é nova o bastante para tocar sons? */
+    fun supportsSounds(context: Context, pkg: String): Boolean =
+        isSoundVersion(packageInfo(context, pkg)?.versionName)
+
+    internal fun isSoundVersion(version: String?): Boolean {
+        val v = version?.split('.')?.map { p -> p.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 } ?: return false
+        SOUND_MIN_VERSION.forEachIndexed { i, min ->
+            val n = v.getOrElse(i) { 0 }
+            if (n != min) return n > min
+        }
+        return true
+    }
+
+    /**
+     * Há versões (o WhatsApp Business, por exemplo) que recusam o pacote inteiro quando ele tem
+     * som. Nesse caso o usuário pode enviar sem som; a escolha vale só para a versão instalada,
+     * então depois de atualizar o WhatsApp o som volta a ser enviado.
+     */
+    fun turnSoundsOff(context: Context, pkg: String) {
+        val version = packageInfo(context, pkg)?.versionName ?: return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("silent_$pkg", version).commit()
+    }
+
+    fun soundsTurnedOff(context: Context, pkg: String?): Boolean {
+        if (pkg != CONSUMER && pkg != BUSINESS) return false
+        val version = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("silent_$pkg", null) ?: return false
+        return version == packageInfo(context, pkg)?.versionName
+    }
+
     fun installedApps(context: Context): List<String> =
         listOf(CONSUMER, BUSINESS).filter { isInstalled(context, it) }
 
